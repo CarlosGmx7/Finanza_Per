@@ -217,38 +217,81 @@ describe('change_month_start_day', () => {
     }
   })
 
-  test('mismo día no cambia nada; día 29 falla y no cambia nada', async () => {
+  /**
+   * Llama a la función como `uid` en autocommit (fuera de asUser, que siempre hace rollback): lo que escriba queda
+   * guardado, así que comparar antes/después sí prueba que un fallo no deja nada a medias. Devuelve el error o null.
+   */
+  async function callCommitted(uid: string, newDay: number): Promise<string | null> {
+    await db.query('set role authenticated')
+    await db.query("select set_config('request.jwt.claims', json_build_object('sub', $1::text)::text, false)", [uid])
+    try {
+      await db.query('select public.change_month_start_day($1, $2)', [newDay, TODAY])
+      return null
+    } catch (e) {
+      return (e as Error).message
+    } finally {
+      await db.query('reset role')
+      await db.query("select set_config('request.jwt.claims', '', false)")
+    }
+  }
+
+  test('mismo día no cambia nada; día 29 falla y no cambia nada (con commit)', async () => {
     await seed()
     try {
       const before = await snapshot(A)
-      const res = await asUser(A, async () => {
-        await db.query('select public.change_month_start_day($1, $2)', [1, TODAY])
-        const same = await (async () => { await db.query('reset role'); return snapshot(A) })()
-        await db.query('set local role authenticated')
-        const msg = await fails('select public.change_month_start_day($1, $2)', [29, TODAY])
-        await db.query('reset role')
-        return { same, msg, after29: await snapshot(A) }
-      })
-      expect(res.same).toEqual(before)
-      expect(res.msg).toMatch(/month_start_day/)
-      expect(res.after29).toEqual(before)
+      expect(await callCommitted(A, 1)).toBeNull()
+      expect(await snapshot(A)).toEqual(before)
+      expect(await callCommitted(A, 29)).toMatch(/month_start_day/)
+      expect(await snapshot(A)).toEqual(before)
     } finally {
       await cleanup()
     }
   })
 
-  test('todo o nada: si falla a mitad (al guardar el perfil) no queda ninguna fila reescrita', async () => {
+  test('todo o nada: si falla en el último paso no queda nada reescrito; sin el fallo, el cambio se guarda', async () => {
     await seed()
+    // Falla al reescribir los pagos fijos, el último paso: el perfil y las asignaciones ya se reescribieron.
     await db.query(`create function public.boom_test() returns trigger language plpgsql as $$ begin raise exception 'boom'; end $$`)
-    await db.query('create trigger boom before update on profiles for each row execute function public.boom_test()')
+    await db.query('create trigger boom before update on transactions for each row execute function public.boom_test()')
     try {
       const before = await snapshot(A)
-      const msg = await asUser(A, () => fails('select public.change_month_start_day($1, $2)', [15, TODAY]))
-      expect(msg).toMatch(/boom/)
+      expect(await callCommitted(A, 15)).toMatch(/boom/)
       expect(await snapshot(A)).toEqual(before)
+      // contraprueba con el mismo arnés: sin el trigger, el cambio queda guardado
+      await db.query('drop trigger boom on transactions')
+      expect(await callCommitted(A, 15)).toBeNull()
+      const after = await snapshot(A)
+      expect(after.day).toBe(15)
+      expect(after.alloc).not.toEqual(before.alloc)
+      expect(after.tx).not.toEqual(before.tx)
     } finally {
-      await db.query("drop trigger boom on profiles")
-      await db.query("drop function public.boom_test()")
+      await db.query('drop trigger if exists boom on transactions')
+      await db.query('drop function public.boom_test()')
+      await cleanup()
+    }
+  })
+
+  test('una llave de periodo que no usa el día de inicio del perfil se rechaza (cliente desactualizado)', async () => {
+    const cat = (await db.query("insert into categories(user_id, name, icon, color) values ($1, 'C','x','#fff') returning id", [A])).rows[0].id
+    const fp = (await db.query("insert into fixed_payments(user_id, name, amount, day_of_month, category_id) values ($1, 'Luz', 100, 20, $2) returning id", [A, cat])).rows[0].id
+    const alloc = "insert into allocations(date, period_start, bucket, bucket_id, amount) values ('2026-12-01', $1, 'categoria', $2, 10)"
+    const pf = "insert into transactions(kind, date, amount, fixed_payment_id, period_start, interest, principal) values ('pago_fijo', '2026-12-20', 100, $1, $2, 0, 0)"
+    try {
+      await asUser(A, async () => {
+        expect(await fails(alloc, ['2026-11-15', cat])).toMatch(/period_start/)
+        expect(await fails(pf, [fp, '2026-11-15'])).toMatch(/period_start/)
+        await db.query(alloc, ['2026-12-01', cat])
+        const ok = (await db.query(pf + ' returning id', [fp, '2026-12-01'])).rows[0].id
+        expect(await fails("update allocations set period_start = '2026-11-15'")).toMatch(/period_start/)
+        expect(await fails("update transactions set period_start = '2026-11-15' where id = $1", [ok])).toMatch(/period_start/)
+        // los otros movimientos no llevan llave de periodo y no se revisan
+        await db.query("insert into transactions(kind, date, amount) values ('saldo_inicial', '2026-12-03', 5)")
+        // tras cambiar el día, la llave vieja se rechaza y la nueva se acepta
+        await db.query('select public.change_month_start_day($1, $2)', [15, TODAY])
+        expect(await fails(alloc, ['2026-12-01', cat])).toMatch(/period_start/)
+        await db.query(alloc, ['2026-11-15', cat])
+      })
+    } finally {
       await cleanup()
     }
   })

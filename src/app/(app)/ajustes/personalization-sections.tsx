@@ -173,17 +173,21 @@ export function RegionalSection() {
   // Una sola llamada que cambia el día y reescribe los periodos guardados; la ref evita el doble toque.
   const changeDay = useFinanceMutation((repo, day: number) => repo.changeMonthStartDay(day, localToday()))
   const changingDay = useRef(false)
+  // El día elegido se muestra mientras se guarda (los datos se recargan al terminar).
+  const [pendingDay, setPendingDay] = useState<number | null>(null)
   if (!data) return null
   const { currency, locale, monthStartDay } = data.profile
   const onDayChange = async (day: number) => {
     if (changingDay.current || day === monthStartDay) return
     changingDay.current = true
+    setPendingDay(day)
     try {
       await changeDay.mutateAsync(day)
     } catch {
       // el error se muestra con changeDay.isError
     } finally {
       changingDay.current = false
+      setPendingDay(null)
     }
   }
   const region = new Intl.DisplayNames(['es'], { type: 'region' })
@@ -205,7 +209,7 @@ export function RegionalSection() {
       </label>
       <label className="flex flex-col gap-1 text-xs text-muted">
         {t('monthStartDay')}
-        <select value={monthStartDay} disabled={changeDay.isPending} onChange={(e) => void onDayChange(Number(e.target.value))} className={`${field} disabled:opacity-60`}>
+        <select value={pendingDay ?? monthStartDay} disabled={changeDay.isPending} onChange={(e) => void onDayChange(Number(e.target.value))} className={`${field} disabled:opacity-60`}>
           {DAYS.map((d) => <option key={d} value={d}>{d}</option>)}
         </select>
         <span>{t('monthStartDayHint')}</span>

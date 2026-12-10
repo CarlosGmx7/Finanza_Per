@@ -206,3 +206,20 @@ describe('LocalRepo changeMonthStartDay', () => {
     expect(storage.getItem('finanza-demo')).toBe(before)
   })
 })
+
+describe('LocalRepo llaves de periodo', () => {
+  it('rechaza asignaciones y pagos fijos con una llave que no usa el día de inicio actual (cliente desactualizado)', async () => {
+    await repo.changeMonthStartDay(15, '2026-12-10')
+    const before = storage.getItem('finanza-demo')
+    await expect(repo.addAllocations([{ date: '2026-12-01', periodStart: '2026-12-01', bucket: 'categoria', bucketId: 'c', amount: 5 }])).rejects.toThrow(/period_start/)
+    const pf = { kind: 'pago_fijo' as const, date: '2026-12-01', amount: 5, fixedPaymentId: 'f', periodStart: '2026-12-01', interest: 0, principal: 0, note: null }
+    await expect(repo.addTransaction(pf)).rejects.toThrow(/period_start/)
+    expect(storage.getItem('finanza-demo')).toBe(before)
+    await repo.addAllocations([{ date: '2026-12-01', periodStart: '2026-11-15', bucket: 'categoria', bucketId: 'c', amount: 5 }])
+    const ok = await repo.addTransaction({ ...pf, periodStart: '2026-11-15' })
+    if (ok.kind !== 'pago_fijo') throw new Error('tipo inesperado')
+    await expect(repo.updateTransaction({ ...ok, periodStart: '2026-12-01' })).rejects.toThrow(/period_start/)
+    await repo.updateTransaction({ ...ok, amount: 6 })
+    expect((await repo.loadAll()).transactions[0]).toMatchObject({ amount: 6, periodStart: '2026-11-15' })
+  })
+})

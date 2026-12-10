@@ -31,6 +31,11 @@ function failOnce(op: string) {
   }
 }
 
+/** Igual que el trigger `check_period_start_day` de la BD: una llave de periodo debe usar el día de inicio actual. */
+function checkPeriodStart(d: FinanceData, periodStart: ISODate) {
+  if (Number(periodStart.slice(8, 10)) !== d.profile.monthStartDay) throw new Error(`period_start ${periodStart} no usa el día de inicio de mes actual`)
+}
+
 export class LocalRepo implements FinanceRepo {
   constructor(private readonly storage: StorageLike = window.localStorage) {}
 
@@ -123,6 +128,7 @@ export class LocalRepo implements FinanceRepo {
   async addTransaction(t: New<Transaction>) {
     failOnce('addTransaction')
     return this.mutate((d) => {
+      if (t.kind === 'pago_fijo') checkPeriodStart(d, t.periodStart)
       const saved = { ...t, id: crypto.randomUUID(), createdAt: new Date().toISOString() } as Transaction
       d.transactions.push(saved)
       return saved
@@ -131,6 +137,8 @@ export class LocalRepo implements FinanceRepo {
   async updateTransaction(t: Transaction) {
     this.mutate((d) => {
       const i = d.transactions.findIndex((x) => x.id === t.id)
+      const prev = d.transactions[i]
+      if (t.kind === 'pago_fijo' && (prev?.kind !== 'pago_fijo' || prev.periodStart !== t.periodStart)) checkPeriodStart(d, t.periodStart)
       if (i >= 0) d.transactions[i] = { ...t, createdAt: d.transactions[i].createdAt }
     })
   }
@@ -139,7 +147,10 @@ export class LocalRepo implements FinanceRepo {
   }
   async addAllocations(a: New<Allocation>[]) {
     failOnce('addAllocations')
-    this.mutate((d) => void d.allocations.push(...a.map((x) => ({ ...x, id: crypto.randomUUID() }))))
+    this.mutate((d) => {
+      for (const x of a) checkPeriodStart(d, x.periodStart)
+      d.allocations.push(...a.map((x) => ({ ...x, id: crypto.randomUUID() })))
+    })
   }
   async addDebtAdjustment(a: New<DebtAdjustment>) {
     this.mutate((d) => void d.debtAdjustments.push({ ...a, id: crypto.randomUUID(), createdAt: new Date().toISOString() }))

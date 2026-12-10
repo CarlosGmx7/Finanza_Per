@@ -38,16 +38,51 @@ begin
     return;
   end if;
 
+  -- El perfil va primero: el trigger de llaves de periodo compara contra el día nuevo al reescribir las filas.
+  update public.profiles p set month_start_day = new_day where p.user_id = uid;
   update public.allocations a
      set period_start = public.remap_period_start(a.period_start, old_day, new_day, today)
    where a.user_id = uid;
   update public.transactions t
      set period_start = public.remap_period_start(t.period_start, old_day, new_day, today)
    where t.user_id = uid and t.kind = 'pago_fijo';
-  update public.profiles p set month_start_day = new_day where p.user_id = uid;
 end $$;
 
 revoke execute on function public.remap_period_start(date, int, int, date) from public;
 revoke execute on function public.change_month_start_day(int, date) from public;
+-- Supabase da EXECUTE a anon por privilegios por defecto: se quita explícitamente.
+revoke execute on function public.remap_period_start(date, int, int, date) from anon;
+revoke execute on function public.change_month_start_day(int, date) from anon;
 grant execute on function public.remap_period_start(date, int, int, date) to authenticated;
 grant execute on function public.change_month_start_day(int, date) to authenticated;
+
+-- Un cliente desactualizado (con el día de inicio viejo en memoria) no puede guardar una llave de periodo con otro día:
+-- toda llave de asignación o de pago fijo debe usar el día de inicio actual del perfil del dueño de la fila.
+create function public.check_period_start_day() returns trigger
+language plpgsql security invoker set search_path = '' as $$
+declare
+  msd int;
+begin
+  if new.period_start is null then
+    return new;
+  end if;
+  -- En un UPDATE solo se revisa si cambia la llave (o, en movimientos, el tipo): editar el monto no la toca.
+  if tg_op = 'UPDATE' and new.period_start is not distinct from old.period_start then
+    if tg_table_name <> 'transactions' then
+      return new;
+    elsif new.kind is not distinct from old.kind then
+      return new;
+    end if;
+  end if;
+  select p.month_start_day into msd from public.profiles p where p.user_id = new.user_id;
+  if msd is null or extract(day from new.period_start)::int <> msd then
+    raise exception 'period_start % no usa el día de inicio de mes actual (%)', new.period_start, msd
+      using errcode = '23514', hint = 'Recarga los datos: el día de inicio de mes cambió.';
+  end if;
+  return new;
+end $$;
+
+create trigger allocations_period_start_day before insert or update on public.allocations
+  for each row execute function public.check_period_start_day();
+create trigger transactions_period_start_day before insert or update on public.transactions
+  for each row when (new.kind = 'pago_fijo') execute function public.check_period_start_day();
