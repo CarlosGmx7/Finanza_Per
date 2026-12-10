@@ -37,17 +37,15 @@ describe('debts', () => {
   it('totalInterest', () => {
     expect(totalInterest(10000000, 0.02, 200000)).toBeNull()
     expect(totalInterest(1000000, 0, 100000)).toBe(0)
-    const t = totalInterest(10000000, 0.02, 450000)!
-    expect(t).toBeGreaterThan(3000000)
-    expect(t).toBeLessThan(3600000)
+    expect(totalInterest(10000000, 0.02, 450000)).toBe(3357978)
   })
   it('simulateExtraPayment', () => {
     const s = simulateExtraPayment(10000000, 0.02, 450000, 1000000)!
     expect(s.plazo.newRemaining).toBe(26)
     expect(s.plazo.monthsSaved).toBe(4)
-    expect(s.plazo.interestSaved).toBeGreaterThan(0)
-    expect(s.cuota.newInstallment).toBeLessThan(450000)
-    expect(s.cuota.interestSaved).toBeGreaterThan(0)
+    expect(s.plazo.interestSaved).toBe(749121)
+    expect(s.cuota.newInstallment).toBe(401849)
+    expect(s.cuota.interestSaved).toBe(302493)
     expect(simulateExtraPayment(10000000, 0.02, 200000, 1000000)).toBeNull()
     expect(simulateExtraPayment(10000000, 0.02, 450000, 0)).toBeNull()
     const all = simulateExtraPayment(10000000, 0.02, 450000, 10000000)!
@@ -56,12 +54,22 @@ describe('debts', () => {
     expect(all.plazo.interestSaved).toBe(totalInterest(10000000, 0.02, 450000))
     expect(all.cuota.newInstallment).toBe(0)
   })
+  it('simulateExtraPayment con saldo remanente diminuto no devuelve null', () => {
+    for (const left of [1, 10, 25]) {
+      const s = simulateExtraPayment(10000000, 0.02, 450000, 10000000 - left)!
+      expect(s).not.toBeNull()
+      expect(s.plazo.newRemaining).toBe(1)
+      expect(s.cuota.newInstallment).toBeGreaterThan(0)
+      expect(s.cuota.interestSaved).toBeGreaterThan(0)
+    }
+  })
   it('suggestExtraPayment', () => {
     const dA = mkDebt('dA', 0.02), dB = mkDebt('dB', 0.03), dC = mkDebt('dC', 0.05)
     expect(suggestExtraPayment(1000000, [{ debt: dA, balance: 5e6 }, { debt: dB, balance: 100000 }], 0.3)).toEqual({ debtId: 'dB', amount: 100000 })
     expect(suggestExtraPayment(1000000, [{ debt: dA, balance: 5e6 }, { debt: dC, balance: 0 }], 0.3)).toEqual({ debtId: 'dA', amount: 300000 })
     expect(suggestExtraPayment(1000000, [{ debt: dC, balance: 0 }], 0.3)).toBeNull()
     expect(suggestExtraPayment(1000000, [], 0.3)).toBeNull()
+    expect(suggestExtraPayment(1000000, [{ debt: dA, balance: 5e6 }], 0)).toBeNull()
   })
   describe('debtBalance', () => {
     const d = mkDebt('d1', 0.02)

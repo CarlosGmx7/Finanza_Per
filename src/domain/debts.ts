@@ -82,7 +82,8 @@ export function simulateExtraPayment(balance: Money, monthlyRate: number, instal
   const newRemaining = remainingInstallments(newBalance, monthlyRate, installment)
   const interestPlazo = totalInterest(newBalance, monthlyRate, installment)
   if (newRemaining === null || interestPlazo === null) return null
-  const newInstallment = installmentFor(newBalance, monthlyRate, remaining)
+  // Con un saldo remanente diminuto la cuota redondea a 0 o no cubre el interés: se exige al menos interés + 1.
+  const newInstallment = Math.max(installmentFor(newBalance, monthlyRate, remaining), Math.round(newBalance * monthlyRate) + 1)
   const interestCuota = totalInterest(newBalance, monthlyRate, newInstallment)
   if (interestCuota === null) return null
   return {
@@ -101,5 +102,6 @@ export function suggestExtraPayment(
     if (d.balance > 0 && (best === null || d.debt.monthlyRate > best.debt.monthlyRate)) best = d
   }
   if (!best) return null
-  return { debtId: best.debt.id, amount: Math.min(Math.round(income * pct), best.balance) }
+  const amount = Math.min(Math.round(income * pct), best.balance)
+  return amount > 0 ? { debtId: best.debt.id, amount } : null
 }
