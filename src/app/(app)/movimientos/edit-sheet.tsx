@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { CURRENCIES } from '@/domain/money'
 import { rebalanceFixedPayment } from '@/domain/debts'
+import { localToday } from '@/domain/period'
 import type { Transaction } from '@/domain/types'
 import { useFinanceData, useFinanceMutation } from '@/data/use-finance'
 import { AmountInput } from '@/ui/components/AmountInput'
@@ -24,7 +25,10 @@ export function EditSheet({ tx, onClose }: { tx: Transaction; onClose: () => voi
 
   const decimals = CURRENCIES[data.profile.currency].decimals
   const pending = update.isPending || remove.isPending
-  const canSave = amount > 0 && !!date && !pending && (tx.kind !== 'gasto' || !!categoryId) && (tx.kind !== 'ingreso' || !!incomeTypeId)
+  const today = localToday()
+  // Un ingreso no puede pasar a una fecha futura (no contaría en Por asignar hasta ese día).
+  const futureIncome = tx.kind === 'ingreso' && date > today && date !== tx.date
+  const canSave = amount > 0 && !!date && !pending && !futureIncome && (tx.kind !== 'gasto' || !!categoryId) && (tx.kind !== 'ingreso' || !!incomeTypeId)
   const hasNote = tx.kind !== 'saldo_inicial'
 
   const run = async (action: () => Promise<unknown>) => {
@@ -75,7 +79,7 @@ export function EditSheet({ tx, onClose }: { tx: Transaction; onClose: () => voi
         )}
         <label className="flex flex-col gap-1 text-xs text-muted">
           {t('date')}
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={field} />
+          <input type="date" value={date} max={tx.kind === 'ingreso' ? today : undefined} onChange={(e) => setDate(e.target.value)} className={field} />
         </label>
         {hasNote && (
           <label className="flex flex-col gap-1 text-xs text-muted">
@@ -84,6 +88,7 @@ export function EditSheet({ tx, onClose }: { tx: Transaction; onClose: () => voi
           </label>
         )}
 
+        {futureIncome && <p role="alert" className="text-sm text-danger">{t('futureIncome')}</p>}
         {(update.isError || remove.isError) && <p role="alert" className="text-sm text-danger">{t('error')}</p>}
 
         {confirming ? (

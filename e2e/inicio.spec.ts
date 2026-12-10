@@ -69,3 +69,13 @@ test('oculta Repartir ingreso cuando Por asignar no es positivo', async ({ page 
   await expect(page.getByTestId('por-asignar')).toHaveText(/^\$\s?0$/)
   await expect(page.getByRole('button', { name: 'Repartir ingreso' })).toHaveCount(0)
 })
+
+test('si falla la carga muestra el error y Reintentar recupera', async ({ page }) => {
+  await seedDemo(page)
+  await page.addInitScript(() => ((window as unknown as { __failNext: string }).__failNext = 'loadAll'))
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/inicio')
+  await expect(page.getByText('No pudimos cargar tus datos. Revisa tu conexión e inténtalo de nuevo.')).toBeVisible()
+  await page.getByRole('button', { name: 'Reintentar' }).click()
+  await expect(page.getByRole('heading', { name: 'Hola, Carlos' })).toBeVisible()
+})

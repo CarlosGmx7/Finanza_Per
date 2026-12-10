@@ -48,6 +48,9 @@
     "greeting": "Hola, {name}",
     "toAllocate": "Por asignar",
     "loading": "Cargando...",
+    "loadError": "No pudimos cargar tus datos. Revisa tu conexión e inténtalo de nuevo.",
+    "retry": "Reintentar",
+    "configError": "La app no está configurada: faltan los datos de conexión con la base de datos. Quien administra la app debe revisar la configuración.",
     "available": "Disponible para gastar",
     "freePct": "{pct}% libre",
     "settings": "Ajustes",
@@ -81,6 +84,7 @@
     "close": "Cerrar"
   },
   "quickAdd": {
+    "futureIncome": "Un ingreso no puede tener fecha futura: regístralo el día que llegue.",
     "title": "Registrar",
     "kind": "Tipo de registro",
     "expense": "Gasto",
@@ -134,6 +138,7 @@
     "sameBucket": "Elige dos lugares distintos."
   },
   "movements": {
+    "futureIncome": "Un ingreso no puede tener fecha futura: regístralo el día que llegue.",
     "title": "Movimientos",
     "filterType": "Tipo",
     "filterCategory": "Categoría",
@@ -169,7 +174,8 @@
     "confirm": "Confirmar pago",
     "saving": "Guardando...",
     "error": "No pudimos guardar el pago. Inténtalo de nuevo.",
-    "dueOn": "Vence el {date}"
+    "dueOn": "Vence el {date}",
+    "period": "Pago de {month}"
   },
   "fixedPayments": {
     "title": "Pagos fijos",
@@ -245,6 +251,8 @@
     "modePlazo": "Plazo",
     "modeCuota": "Cuota",
     "payHint": "Este abono sale de tu Por asignar.",
+    "payAvailable": "Por asignar: {amount}",
+    "payOverAvailable": "Este abono supera lo que tienes por asignar: Por asignar quedará en negativo.",
     "payInvalid": "El abono no puede ser mayor que el saldo.",
     "payConfirm": "Confirmar abono",
     "payPartial": "El abono quedó registrado; vuelve a confirmar para terminar de actualizar la cuota.",
@@ -310,6 +318,7 @@
     "currencyWarning": "Cambiar la moneda no convierte tus montos.",
     "locale": "Formato de números",
     "monthStartDay": "Día de inicio de mes",
+    "monthStartDayHint": "Cambia cómo se agrupan tus movimientos por mes. Lo que ya repartiste pasa al mes nuevo que más se le parece.",
     "language": "Idioma",
     "languageEs": "Español",
     "accountTitle": "Cuenta",

@@ -4,11 +4,11 @@ import { useTranslations } from 'next-intl'
 import { buildDistributionDraft } from '@/domain/distribute'
 import { debtBalance, simulateExtraPayment } from '@/domain/debts'
 import { CURRENCIES, formatMoney } from '@/domain/money'
-import { getPeriod, localToday, shiftPeriod } from '@/domain/period'
+import { getPeriod, localToday, normalizePeriodStart, shiftPeriod } from '@/domain/period'
 import type { Money } from '@/domain/types'
 import { useBudget, useFinanceData, useFinanceMutation } from '@/data/use-finance'
 import type { FinanceData, FinanceRepo } from '@/data/repo'
-import { writeAbono } from '@/data/abono'
+import { writeAbono, type AbonoPlan } from '@/data/abono'
 import { AmountInput } from '@/ui/components/AmountInput'
 import { Sheet } from '@/ui/components/Sheet'
 import type { DistributeIncome } from '../distribute-context'
@@ -44,10 +44,10 @@ function DistributeForm({ data, snapshot, income, onClose }: { data: FinanceData
   const prevAssigned = useMemo(() => {
     const m = new Map<string, Money>()
     for (const a of data.allocations) {
-      if (a.bucket === 'categoria' && a.bucketId && a.periodStart === prevPeriod.start) m.set(a.bucketId, (m.get(a.bucketId) ?? 0) + a.amount)
+      if (a.bucket === 'categoria' && a.bucketId && normalizePeriodStart(a.periodStart, monthStartDay) === prevPeriod.start) m.set(a.bucketId, (m.get(a.bucketId) ?? 0) + a.amount)
     }
     return m
-  }, [data.allocations, prevPeriod.start])
+  }, [data.allocations, prevPeriod.start, monthStartDay])
 
   // Borrador inicial: se calcula una sola vez; después el usuario manda.
   const [draft] = useState(() => {
@@ -72,10 +72,10 @@ function DistributeForm({ data, snapshot, income, onClose }: { data: FinanceData
   const [cats, setCats] = useState<Record<string, Money>>({})
   const submitting = useRef(false)
   // Pasos ya escritos: un reintento tras un fallo parcial solo hace lo que falta.
-  const doneRef = useRef({ abono: false, debt: false, allocations: false })
-  const planRef = useRef<{ amount: Money; installment: Money | null; mode: Mode } | null>(null)
+  const doneRef = useRef({ abono: false, debt: false, close: false, allocations: false })
+  const planRef = useRef<AbonoPlan | null>(null)
   const [done, setDone] = useState(doneRef.current)
-  const markDone = (step: 'abono' | 'debt' | 'allocations') => {
+  const markDone = (step: 'abono' | 'debt' | 'close' | 'allocations') => {
     doneRef.current = { ...doneRef.current, [step]: true }
     setDone(doneRef.current)
   }
@@ -122,8 +122,9 @@ function DistributeForm({ data, snapshot, income, onClose }: { data: FinanceData
       ...categories.map((c) => ({ ...base, bucket: 'categoria' as const, bucketId: c.id, amount: cats[c.id] ?? 0 })),
     ].filter((a) => a.amount > 0)
     // El plan se congela solo cuando el abono ya se escribió; antes, lo que se ve es lo que se escribe.
-    if (debtEntry && debtValue > 0 && !doneRef.current.abono) {
-      planRef.current = { amount: debtValue, installment: mode === 'cuota' && sim ? sim.cuota.newInstallment : null, mode }
+    // Si el abono se dejó en 0 u omitido tras un fallo, el plan anterior se descarta.
+    if (!doneRef.current.abono) {
+      planRef.current = debtEntry && debtValue > 0 ? { amount: debtValue, installment: mode === 'cuota' && sim ? sim.cuota.newInstallment : null, mode, closes: debtValue >= debtEntry.balance } : null
     }
     try {
       await save.mutateAsync({
@@ -245,7 +246,7 @@ function DistributeForm({ data, snapshot, income, onClose }: { data: FinanceData
       {save.isError && (
         <p role="alert" className="text-sm text-danger">
           {t('error')}
-          {(done.abono || done.debt || done.allocations) && ` ${t('partial')}`}
+          {(done.abono || done.debt || done.close || done.allocations) && ` ${t('partial')}`}
         </p>
       )}
       <button type="button" disabled={!canConfirm} onClick={confirm} className="min-h-11 rounded-xl bg-accent py-3 text-base font-semibold text-white disabled:opacity-40">

@@ -193,6 +193,7 @@ export function RegionalSection() {
         <select value={monthStartDay} onChange={(e) => save.mutate({ monthStartDay: Number(e.target.value) })} className={field}>
           {DAYS.map((d) => <option key={d} value={d}>{d}</option>)}
         </select>
+        <span>{t('monthStartDayHint')}</span>
       </label>
       <label className="flex flex-col gap-1 text-xs text-muted">
         {t('language')}

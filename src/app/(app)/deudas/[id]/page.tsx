@@ -8,7 +8,7 @@ import { debtBalance, remainingInstallments, simulateExtraPayment } from '@/doma
 import { CURRENCIES } from '@/domain/money'
 import { localToday } from '@/domain/period'
 import type { Debt, Money } from '@/domain/types'
-import { useFinanceData, useFinanceMutation } from '@/data/use-finance'
+import { useBudget, useFinanceData, useFinanceMutation } from '@/data/use-finance'
 import { writeAbono, type AbonoPlan, type AbonoStep } from '@/data/abono'
 import { AmountInput } from '@/ui/components/AmountInput'
 import { Card } from '@/ui/components/Card'
@@ -23,11 +23,12 @@ type Mode = 'plazo' | 'cuota'
 function PayExtraSheet({ debt, balance, onClose }: { debt: Debt; balance: Money; onClose: () => void }) {
   const t = useTranslations('debts')
   const { data } = useFinanceData()
+  const budget = useBudget()
   const money = useMoney()
   const [amount, setAmount] = useState(0)
   const [mode, setMode] = useState<Mode>('plazo')
   const busy = useRef(false)
-  const doneRef = useRef<Record<AbonoStep, boolean>>({ abono: false, debt: false })
+  const doneRef = useRef<Record<AbonoStep, boolean>>({ abono: false, debt: false, close: false })
   const planRef = useRef<AbonoPlan | null>(null)
   const simSnap = useRef<ReturnType<typeof simulateExtraPayment>>(null)
   const [partial, setPartial] = useState(false)
@@ -49,12 +50,14 @@ function PayExtraSheet({ debt, balance, onClose }: { debt: Debt; balance: Money;
   const sim = written ? simSnap.current : amount > 0 && !invalid ? simulateExtraPayment(balance, debt.monthlyRate, debt.installment, amount) : null
   if (!written) simSnap.current = sim
   const canConfirm = (written || (amount > 0 && !invalid)) && !save.isPending
+  // Aviso, no bloqueo: el abono sale de Por asignar y puede dejarlo en negativo.
+  const overAvailable = !written && !!budget && amount > 0 && amount > budget.porAsignar
 
   const confirm = async () => {
     if (!canConfirm || busy.current) return
     busy.current = true
     // El plan se congela cuando el abono ya se escribió; antes, lo que se ve es lo que se escribe.
-    if (!doneRef.current.abono) planRef.current = { amount, installment: mode === 'cuota' && sim ? sim.cuota.newInstallment : null, mode }
+    if (!doneRef.current.abono) planRef.current = { amount, installment: mode === 'cuota' && sim ? sim.cuota.newInstallment : null, mode, closes: amount >= balance }
     try {
       await save.mutateAsync({ plan: planRef.current! })
       onClose()
@@ -90,6 +93,8 @@ function PayExtraSheet({ debt, balance, onClose }: { debt: Debt; balance: Money;
           </p>
         )}
         <p className="text-xs text-muted">{t('payHint')}</p>
+        {budget && !written && <p data-testid="pay-available" className="text-sm text-muted">{t('payAvailable', { amount: money(budget.porAsignar) })}</p>}
+        {overAvailable && <p data-testid="pay-over" className="text-sm text-warn">{t('payOverAvailable')}</p>}
         {invalid && <p role="alert" className="text-sm text-danger">{t('payInvalid')}</p>}
         {save.isError && (
           <p role="alert" className="text-sm text-danger">

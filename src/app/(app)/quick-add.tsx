@@ -30,7 +30,10 @@ export function QuickAddSheet({ initialKind, onClose }: { initialKind: QuickAddK
   const amount = keypadToMoney(digits, decimals)
   const categories = data.categories.filter((c) => !c.archived).sort((a, b) => a.sortOrder - b.sortOrder)
   const chosen = kind === 'gasto' ? categoryId : incomeTypeId
-  const canSave = amount > 0 && !!chosen && !!date && !save.isPending
+  const today = localToday()
+  // Un ingreso con fecha futura no se puede repartir todavía: se registra el día que llega.
+  const futureIncome = kind === 'ingreso' && date > today
+  const canSave = amount > 0 && !!chosen && !!date && !futureIncome && !save.isPending
 
   const submit = async () => {
     if (!canSave || submitting.current) return
@@ -102,7 +105,7 @@ export function QuickAddSheet({ initialKind, onClose }: { initialKind: QuickAddK
         <div className="flex gap-2">
           <label className="flex flex-1 flex-col gap-1 text-xs text-muted">
             {t('date')}
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded-xl border border-border bg-bg px-3 py-2 text-sm text-text" />
+            <input type="date" value={date} max={kind === 'ingreso' ? today : undefined} onChange={(e) => setDate(e.target.value)} className="rounded-xl border border-border bg-bg px-3 py-2 text-sm text-text" />
           </label>
           <label className="flex flex-[2] flex-col gap-1 text-xs text-muted">
             {t('note')}
@@ -110,6 +113,7 @@ export function QuickAddSheet({ initialKind, onClose }: { initialKind: QuickAddK
           </label>
         </div>
 
+        {futureIncome && <p role="alert" className="text-sm text-danger">{t('futureIncome')}</p>}
         {save.isError && <p role="alert" className="text-sm text-danger">{t('error')}</p>}
         <button type="button" disabled={!canSave} onClick={submit} className="rounded-xl bg-accent py-3 text-base font-semibold text-white disabled:opacity-40">
           {save.isPending ? t('saving') : t('save')}

@@ -6,6 +6,7 @@ import { CURRENCIES } from '@/domain/money'
 import { localToday } from '@/domain/period'
 import type { Debt } from '@/domain/types'
 import { useFinanceData, useFinanceMutation } from '@/data/use-finance'
+import { OTHER_CATEGORY_ICON } from '@/data/defaults'
 import { AmountInput } from '@/ui/components/AmountInput'
 import { Sheet } from '@/ui/components/Sheet'
 
@@ -32,11 +33,20 @@ export function DebtForm({ initial, onClose }: { initial: Debt | null; onClose: 
   const savedDebt = useRef<Debt | null>(null)
   const fixedDone = useRef(false)
   const linkedSynced = useRef(false)
-  const save = useFinanceMutation(async (repo, args: { debt: Omit<Debt, 'id'> & { id?: string }; fixed: { categoryId: string } | null }) => {
+  const save = useFinanceMutation(async (repo, args: { debt: Omit<Debt, 'id'> & { id?: string }; prevName?: string; fixed: { categoryId: string } | null }) => {
     if (!savedDebt.current) savedDebt.current = await repo.upsertDebt(args.debt)
     if (!linkedSynced.current) {
       const linked = args.debt.id ? data?.fixedPayments.find((f) => f.debtId === args.debt.id) : undefined
-      if (linked && linked.amount !== args.debt.installment) await repo.upsertFixedPayment({ ...linked, amount: args.debt.installment })
+      if (linked) {
+        // Cuota y día siempre siguen a la deuda; el nombre solo si se renombró la deuda (respeta un nombre propio del fijo).
+        const next = {
+          ...linked,
+          amount: args.debt.installment,
+          dayOfMonth: args.debt.paymentDay,
+          name: args.prevName !== undefined && args.prevName !== args.debt.name ? args.debt.name : linked.name,
+        }
+        if (next.amount !== linked.amount || next.dayOfMonth !== linked.dayOfMonth || next.name !== linked.name) await repo.upsertFixedPayment(next)
+      }
       linkedSynced.current = true
     }
     if (args.fixed && !fixedDone.current) {
@@ -49,7 +59,8 @@ export function DebtForm({ initial, onClose }: { initial: Debt | null; onClose: 
 
   const decimals = CURRENCIES[data.profile.currency].decimals
   const active = data.categories.filter((c) => !c.archived)
-  const linkCategory = (active.find((c) => c.name === 'Otros') ?? active[0])?.id
+  // Categoría del pago fijo ligado: la "Otros" sembrada por defecto (se reconoce por su ícono, aunque la renombren).
+  const linkCategory = (active.find((c) => c.icon === OTHER_CATEGORY_ICON) ?? active.find((c) => c.name === 'Otros') ?? active[0])?.id
   const rateNum = parsePct(rate)
   const dayNum = Number(day)
   const canSave =
@@ -66,7 +77,7 @@ export function DebtForm({ initial, onClose }: { initial: Debt | null; onClose: 
       ? { ...initial, name: name.trim(), lender: lender.trim() || null, monthlyRate, installment, paymentDay: dayNum }
       : { name: name.trim(), lender: lender.trim() || null, monthlyRate, installment, paymentDay: dayNum, startDate: localToday(), startingBalance: balance }
     try {
-      await save.mutateAsync({ debt, fixed: !initial && link && linkCategory ? { categoryId: linkCategory } : null })
+      await save.mutateAsync({ debt, prevName: initial?.name, fixed: !initial && link && linkCategory ? { categoryId: linkCategory } : null })
       onClose()
     } catch {
       // el error se muestra con save.isError

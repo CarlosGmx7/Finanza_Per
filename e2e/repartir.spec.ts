@@ -110,6 +110,24 @@ test('si falla el abono, editar el monto y reintentar escribe lo que se ve', asy
   expect(saved.debts[0].installment).toBeLessThan(450000)
 })
 
+test('si falla el abono y luego se deja en 0, el reintento no escribe el abono viejo', async ({ page }) => {
+  await seedWithDebt(page)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/inicio')
+  await registerExtraIncome(page)
+  const dialog = page.getByRole('dialog', { name: 'Repartir' })
+  await page.evaluate(() => ((window as unknown as { __failNext: string }).__failNext = 'addTransaction'))
+  await dialog.getByRole('button', { name: 'Confirmar' }).click()
+  await expect(dialog.getByRole('alert')).toBeVisible()
+  await dialog.getByLabel('Abono a Préstamo').fill('0')
+  await dialog.getByRole('button', { name: 'Confirmar' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const saved = await page.evaluate(() => JSON.parse(window.localStorage.getItem('finanza-demo')!))
+  expect(saved.transactions.filter((t: { kind: string }) => t.kind === 'abono')).toHaveLength(0)
+  expect(saved.debts[0].installment).toBe(450000)
+  expect(saved.allocations.some((a: { bucketId: string }) => a.bucketId === 'fx-prestamo')).toBe(true)
+})
+
 test('abono reduciendo cuota actualiza la cuota de la deuda y del pago fijo', async ({ page }) => {
   await seedWithDebt(page)
   await page.setViewportSize({ width: 1280, height: 800 })

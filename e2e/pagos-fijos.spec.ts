@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { demoData, seedDemo } from './fixtures'
-import { getPeriod, localToday } from '../src/domain/period'
+import { getPeriod, localToday, shiftPeriod } from '../src/domain/period'
 
 const num = (s: string | null) => Number((s ?? '').replace(/[^\d-]/g, ''))
 
@@ -74,4 +74,21 @@ test('pago de un fijo ligado a deuda guarda interés y capital', async ({ page }
   await expect(page.getByTestId('fixed-Cuota Préstamo')).toHaveCount(0)
   const tx = await page.evaluate(() => (JSON.parse(localStorage.getItem('finanza-demo')!).transactions as { kind: string; interest?: number; principal?: number; periodStart?: string }[]).find((t) => t.kind === 'pago_fijo'))
   expect(tx).toMatchObject({ interest: 20000, principal: 80000, periodStart: start })
+})
+
+test('en un mes pasado solo aparecen los fijos apartados ahí y el pago dice de qué mes es', async ({ page }) => {
+  const prev = shiftPeriod(getPeriod(localToday(), 1), 1, -1).start
+  const base = demoData()
+  await seedDemo(page, {
+    fixedPayments: [...base.fixedPayments, { id: 'fx-gym', name: 'Gym', amount: 50000, dayOfMonth: 2, categoryId: 'cat-Otros', debtId: null, active: true }],
+    allocations: [...base.allocations, { id: 'al-gym', date: prev, periodStart: prev, bucket: 'fijo', bucketId: 'fx-gym', amount: 50000 }],
+  })
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/inicio')
+  await expect(page.getByTestId('fixed-Spotify')).toBeVisible()
+  await page.getByRole('button', { name: 'Mes anterior' }).click()
+  await expect(page.getByTestId('fixed-Spotify')).toHaveCount(0)
+  await page.getByTestId('fixed-Gym').click()
+  const pay = page.getByRole('dialog', { name: 'Pagar Gym' })
+  await expect(pay.getByTestId('pay-fixed-period')).toHaveText(await page.getByTestId('month-label').textContent().then((m) => `Pago de ${m}`))
 })

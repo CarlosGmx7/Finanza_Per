@@ -1,6 +1,6 @@
 'use client'
 import { useRef, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { CURRENCIES } from '@/domain/money'
 import { debtBalance, splitFixedPayment } from '@/domain/debts'
 import { localToday } from '@/domain/period'
@@ -8,10 +8,12 @@ import type { FixedPayment, ISODate } from '@/domain/types'
 import { useFinanceData, useFinanceMutation } from '@/data/use-finance'
 import { AmountInput } from '@/ui/components/AmountInput'
 import { Sheet } from '@/ui/components/Sheet'
+import { monthLabel } from '@/ui/components/MonthSelector'
 
 /** Confirma el pago de un fijo del periodo visto (`periodStart`); el monto parte del valor del fijo y es editable. */
 export function PayFixedSheet({ fixed, periodStart, onClose }: { fixed: FixedPayment; periodStart: ISODate; onClose: () => void }) {
   const t = useTranslations('payFixed')
+  const lang = useLocale()
   const { data } = useFinanceData()
   const [amount, setAmount] = useState(fixed.amount)
   const busy = useRef(false)
@@ -41,6 +43,7 @@ export function PayFixedSheet({ fixed, periodStart, onClose }: { fixed: FixedPay
   return (
     <Sheet title={t('title', { name: fixed.name })} onClose={onClose}>
       <div className="flex flex-col gap-3">
+        <p data-testid="pay-fixed-period" className="text-sm text-muted">{t('period', { month: monthLabel(periodStart, lang) })}</p>
         <label className="flex items-center justify-between gap-3 text-sm">
           {t('amount')}
           <AmountInput value={amount} onChange={setAmount} label={t('amount')} decimals={decimals} />
