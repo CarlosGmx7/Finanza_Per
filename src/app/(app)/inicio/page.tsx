@@ -14,6 +14,7 @@ import { CategoryChip } from '@/ui/components/CategoryChip'
 import { MonthSelector } from '@/ui/components/MonthSelector'
 import { useDistribute } from '../distribute-context'
 import { MoveMoneySheet } from './move-money-sheet'
+import { PayFixedSheet } from './pay-fixed-sheet'
 
 function dayLabel(date: ISODate, lang: string): string {
   const [y, m, d] = date.split('-').map(Number)
@@ -27,6 +28,7 @@ export default function InicioPage() {
   const { data } = useFinanceData()
   const [offset, setOffset] = useState(0)
   const [moving, setMoving] = useState<string | null>(null)
+  const [paying, setPaying] = useState<string | null>(null)
   const monthStartDay = data?.profile.monthStartDay ?? 1
   const viewDate = offset === 0 ? undefined : shiftPeriod(getPeriod(localToday(), monthStartDay), monthStartDay, offset).start
   const budget = useBudget(viewDate)
@@ -127,22 +129,26 @@ export default function InicioPage() {
             {upcoming.length === 0 ? (
               <p className="text-sm text-muted">{t('upcomingEmpty')}</p>
             ) : (
-              upcoming.map((f) => (
-                <div key={f.fixedPaymentId} data-testid={`fixed-${fixedById.get(f.fixedPaymentId)?.name}`} className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{fixedById.get(f.fixedPaymentId)?.name}</p>
-                    <p className="text-xs text-muted">{t('dueOn', { date: dayLabel(f.dueDate, lang) })}</p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    {f.isDue && <span className="rounded-full bg-warn/15 px-2 py-0.5 text-xs font-medium text-warn">{t('dueBadge')}</span>}
-                    <MoneyText amount={f.amount} className="text-sm font-medium" />
-                  </div>
-                </div>
-              ))
+              upcoming.map((f) => {
+                const name = fixedById.get(f.fixedPaymentId)?.name
+                return (
+                  <button key={f.fixedPaymentId} type="button" data-testid={`fixed-${name}`} aria-label={t('payFixed', { name: name ?? '' })} onClick={() => setPaying(f.fixedPaymentId)} className="flex min-h-11 items-center justify-between gap-3 text-left">
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-medium">{name}</span>
+                      <span className="block text-xs text-muted">{t('dueOn', { date: dayLabel(f.dueDate, lang) })}</span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-2">
+                      {f.isDue && <span className="rounded-full bg-warn/15 px-2 py-0.5 text-xs font-medium text-warn">{t('dueBadge')}</span>}
+                      <MoneyText amount={f.amount} className="text-sm font-medium" />
+                    </span>
+                  </button>
+                )
+              })
             )}
           </Card>
         </section>
       </div>
+      {paying && fixedById.get(paying) && <PayFixedSheet fixed={fixedById.get(paying)!} periodStart={budget.period.start} onClose={() => setPaying(null)} />}
       {moving && <MoveMoneySheet fromCategoryId={moving} onClose={() => setMoving(null)} />}
     </main>
   )

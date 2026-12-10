@@ -112,3 +112,9 @@ export function rebalanceFixedPayment(tx: Extract<Transaction, { kind: 'pago_fij
   const interest = Math.min(tx.interest, amount)
   return { ...tx, amount, interest, principal: amount - interest }
 }
+
+/** Interés y capital de un pago fijo ligado a deuda; garantiza `interest + principal == amount` (si el interés no cabe en lo pagado, todo es interés). */
+export function splitFixedPayment(balance: Money, monthlyRate: number, amount: Money): { interest: Money; principal: Money } {
+  const { principal } = splitInstallment(balance, monthlyRate, amount)
+  return { interest: amount - principal, principal }
+}

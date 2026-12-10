@@ -60,6 +60,7 @@
     "upcomingEmpty": "No tienes pagos fijos pendientes en este mes.",
     "dueBadge": "Por pagar",
     "dueOn": "Vence el {date}",
+    "payFixed": "Pagar {name}",
     "emptyTitle": "Aún no hay nada repartido",
     "emptyBody": "Reparte tu plata entre categorías para ver cuánto te queda disponible para gastar.",
     "emptyBodyNoFunds": "Cuando registres un ingreso podrás repartirlo entre tus categorías.",
@@ -161,5 +162,39 @@
     "deleting": "Eliminando...",
     "cancel": "Cancelar",
     "error": "No pudimos completar la acción. Inténtalo de nuevo."
+  },
+  "payFixed": {
+    "title": "Pagar {name}",
+    "amount": "Monto",
+    "confirm": "Confirmar pago",
+    "saving": "Guardando...",
+    "error": "No pudimos guardar el pago. Inténtalo de nuevo.",
+    "dueOn": "Vence el {date}"
+  },
+  "fixedPayments": {
+    "title": "Pagos fijos",
+    "back": "Volver",
+    "add": "Nuevo pago fijo",
+    "empty": "Aún no tienes pagos fijos. Agrega el primero.",
+    "newTitle": "Nuevo pago fijo",
+    "editTitle": "Editar pago fijo",
+    "name": "Nombre",
+    "namePlaceholder": "Spotify, cuota del préstamo...",
+    "amount": "Monto",
+    "day": "Día del mes",
+    "dayHint": "Entre 1 y 31. Si el mes es más corto, se paga el último día.",
+    "category": "Categoría",
+    "debt": "Deuda ligada",
+    "noDebt": "Ninguna",
+    "everyMonth": "Día {day} de cada mes",
+    "save": "Guardar",
+    "saving": "Guardando...",
+    "cancel": "Cancelar",
+    "error": "No pudimos guardar. Inténtalo de nuevo.",
+    "deactivate": "Desactivar",
+    "deactivateAsk": "¿Desactivar este pago fijo?",
+    "deactivateConfirm": "Sí, desactivar",
+    "inactive": "Inactivos",
+    "reactivate": "Reactivar"
   }
 }

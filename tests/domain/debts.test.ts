@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   toMonthlyRate, splitInstallment, debtBalance, remainingInstallments, installmentFor,
-  totalInterest, simulateExtraPayment, suggestExtraPayment, rebalanceFixedPayment,
+  totalInterest, simulateExtraPayment, suggestExtraPayment, rebalanceFixedPayment, splitFixedPayment,
 } from '@/domain/debts'
 import type { Debt, DebtAdjustment, FixedPayment, Transaction } from '@/domain/types'
 
@@ -114,5 +114,19 @@ describe('rebalanceFixedPayment', () => {
   it('sin deuda ligada: interés y capital en 0, periodStart intacto', () => {
     const r = rebalanceFixedPayment(base, 100000, false)
     expect([r.interest, r.principal, r.periodStart]).toEqual([0, 0, base.periodStart])
+  })
+})
+
+describe('splitFixedPayment', () => {
+  it('interés + capital == monto', () => {
+    expect(splitFixedPayment(1000000, 0.02, 100000)).toEqual({ interest: 20000, principal: 80000 })
+  })
+  it('si el interés supera lo pagado, todo es interés', () => {
+    expect(splitFixedPayment(1000000, 0.02, 15000)).toEqual({ interest: 15000, principal: 0 })
+  })
+  it('el capital no pasa del saldo y el resto cuenta como interés', () => {
+    const r = splitFixedPayment(10000, 0.02, 50000)
+    expect(r.principal).toBe(10000)
+    expect(r.interest + r.principal).toBe(50000)
   })
 })
