@@ -3,7 +3,6 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ChartPie, CreditCard, House, Plus, Receipt, Settings, type LucideIcon } from 'lucide-react'
-import { useQuickAdd } from '@/app/(app)/quick-add-context'
 
 const ITEMS: { href: string; key: 'home' | 'movements' | 'debts' | 'summary'; Icon: LucideIcon }[] = [
   { href: '/inicio', key: 'home', Icon: House },
@@ -12,10 +11,9 @@ const ITEMS: { href: string; key: 'home' | 'movements' | 'debts' | 'summary'; Ic
   { href: '/resumen', key: 'summary', Icon: ChartPie },
 ]
 
-export function AppNav() {
+export function AppNav({ onAdd }: { onAdd: () => void }) {
   const t = useTranslations('nav')
   const pathname = usePathname()
-  const quickAdd = useQuickAdd()
   const active = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
   const linkClass = (href: string) =>
     `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium ${active(href) ? 'text-accent' : 'text-muted'}`
@@ -34,7 +32,7 @@ export function AppNav() {
         {mobileLink(home)}
         {mobileLink(movements)}
         <div className="flex flex-1 justify-center">
-          <button type="button" aria-label={t('add')} onClick={() => quickAdd.open()} className="-mt-5 flex size-14 items-center justify-center rounded-full bg-accent text-white shadow-[var(--shadow-card)]">
+          <button type="button" aria-label={t('add')} onClick={() => onAdd()} className="-mt-5 flex size-14 items-center justify-center rounded-full bg-accent text-white shadow-[var(--shadow-card)]">
             <Plus size={28} aria-hidden="true" />
           </button>
         </div>
@@ -56,7 +54,7 @@ export function AppNav() {
             {t('settings')}
           </Link>
         </nav>
-        <button type="button" onClick={() => quickAdd.open()} className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2.5 text-sm font-semibold text-white">
+        <button type="button" onClick={() => onAdd()} className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2.5 text-sm font-semibold text-white">
           <Plus size={18} aria-hidden="true" />
           {t('add')}
         </button>

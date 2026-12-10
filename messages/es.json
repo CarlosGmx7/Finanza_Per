@@ -73,5 +73,25 @@
     "summary": "Resumen",
     "settings": "Ajustes",
     "add": "Registrar"
+  },
+  "sheet": {
+    "close": "Cerrar"
+  },
+  "quickAdd": {
+    "title": "Registrar",
+    "kind": "Tipo de registro",
+    "expense": "Gasto",
+    "income": "Ingreso",
+    "amount": "Monto",
+    "categories": "Categoría",
+    "incomeTypes": "Tipo de ingreso",
+    "date": "Fecha",
+    "note": "Nota (opcional)",
+    "save": "Guardar",
+    "saving": "Guardando...",
+    "error": "No pudimos guardar. Inténtalo de nuevo."
+  },
+  "distributeSheet": {
+    "title": "Repartir"
   }
 }

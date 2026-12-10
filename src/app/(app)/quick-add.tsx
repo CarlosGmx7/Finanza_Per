@@ -1,0 +1,116 @@
+'use client'
+import { useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
+import { CURRENCIES, formatMoney, keypadPress, keypadToMoney, type KeypadKey } from '@/domain/money'
+import { localToday } from '@/domain/period'
+import { useFinanceData, useFinanceMutation } from '@/data/use-finance'
+import { CATEGORY_COLORS } from '@/ui/icons/palette'
+import { CategoryChip } from '@/ui/components/CategoryChip'
+import { Keypad } from '@/ui/components/Keypad'
+import { Sheet } from '@/ui/components/Sheet'
+import { useDistribute } from './distribute-context'
+import type { QuickAddKind } from './quick-add-context'
+
+export function QuickAddSheet({ initialKind, onClose }: { initialKind: QuickAddKind; onClose: () => void }) {
+  const t = useTranslations('quickAdd')
+  const { data } = useFinanceData()
+  const distribute = useDistribute()
+  const [kind, setKind] = useState<QuickAddKind>(initialKind)
+  const [digits, setDigits] = useState('')
+  const [categoryId, setCategoryId] = useState<string | null>(null)
+  const [incomeTypeId, setIncomeTypeId] = useState<string | null>(null)
+  const [date, setDate] = useState(localToday())
+  const [note, setNote] = useState('')
+  const save = useFinanceMutation((repo, tx: Parameters<typeof repo.addTransaction>[0]) => repo.addTransaction(tx))
+
+  if (!data) return null
+  const { currency, locale } = data.profile
+  const decimals = CURRENCIES[currency].decimals
+  const amount = keypadToMoney(digits, decimals)
+  const categories = data.categories.filter((c) => !c.archived).sort((a, b) => a.sortOrder - b.sortOrder)
+  const chosen = kind === 'gasto' ? categoryId : incomeTypeId
+  const canSave = amount > 0 && !!chosen && !!date && !save.isPending
+
+  const submit = async () => {
+    if (!canSave) return
+    const noteValue = note.trim() || null
+    try {
+      if (kind === 'gasto') {
+        await save.mutateAsync({ kind: 'gasto', date, amount, categoryId: categoryId!, note: noteValue })
+        onClose()
+      } else {
+        await save.mutateAsync({ kind: 'ingreso', date, amount, incomeTypeId: incomeTypeId!, note: noteValue })
+        const type = data.incomeTypes.find((i) => i.id === incomeTypeId)
+        onClose()
+        distribute.open({ amount, isExtra: type?.isExtra ?? false })
+      }
+    } catch {
+      // el error se muestra con save.isError
+    }
+  }
+
+  const toggle = (k: QuickAddKind, label: string) => (
+    <button
+      type="button"
+      aria-pressed={kind === k}
+      onClick={() => setKind(k)}
+      className={`flex-1 rounded-lg py-2 text-sm font-medium ${kind === k ? 'bg-card text-text shadow-[var(--shadow-card)]' : 'text-muted'}`}
+    >
+      {label}
+    </button>
+  )
+  const chip = (id: string, selected: boolean, onPick: () => void, label: string, icon?: ReactNode) => (
+    <button
+      key={id}
+      type="button"
+      aria-pressed={selected}
+      onClick={onPick}
+      className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${selected ? 'border-accent bg-accent/10 font-semibold' : 'border-border'}`}
+    >
+      {icon}
+      {label}
+    </button>
+  )
+
+  return (
+    <Sheet title={t('title')} onClose={onClose}>
+      <div className="flex flex-col gap-3">
+        <div role="group" aria-label={t('kind')} className="flex gap-1 rounded-xl bg-bg p-1">
+          {toggle('gasto', t('expense'))}
+          {toggle('ingreso', t('income'))}
+        </div>
+
+        <p data-testid="quick-amount" aria-label={t('amount')} className="num py-1 text-center text-4xl font-semibold">
+          {formatMoney(amount, currency, locale)}
+        </p>
+
+        <Keypad decimals={decimals} onKey={(k: KeypadKey) => setDigits((s) => keypadPress(s, k, decimals))} />
+
+        <div role="group" aria-label={kind === 'gasto' ? t('categories') : t('incomeTypes')} className="flex flex-wrap gap-2">
+          {kind === 'gasto'
+            ? categories.map((c) => {
+                const dark = CATEGORY_COLORS.find((x) => x.light === c.color)?.dark ?? c.color
+                return chip(c.id, categoryId === c.id, () => setCategoryId(c.id), c.name, <CategoryChip icon={c.icon} color={c.color} darkColor={dark} />)
+              })
+            : data.incomeTypes.map((i) => chip(i.id, incomeTypeId === i.id, () => setIncomeTypeId(i.id), i.name))}
+        </div>
+
+        <div className="flex gap-2">
+          <label className="flex flex-1 flex-col gap-1 text-xs text-muted">
+            {t('date')}
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded-xl border border-border bg-bg px-3 py-2 text-sm text-text" />
+          </label>
+          <label className="flex flex-[2] flex-col gap-1 text-xs text-muted">
+            {t('note')}
+            <input type="text" value={note} onChange={(e) => setNote(e.target.value)} className="rounded-xl border border-border bg-bg px-3 py-2 text-sm text-text" />
+          </label>
+        </div>
+
+        {save.isError && <p role="alert" className="text-sm text-danger">{t('error')}</p>}
+        <button type="button" disabled={!canSave} onClick={submit} className="rounded-xl bg-accent py-3 text-base font-semibold text-white disabled:opacity-40">
+          {save.isPending ? t('saving') : t('save')}
+        </button>
+      </div>
+    </Sheet>
+  )
+}

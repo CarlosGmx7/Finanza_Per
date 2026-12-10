@@ -1,16 +1,24 @@
 'use client'
-import { createContext, useContext, useMemo, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { QuickAddSheet } from './quick-add'
 
+export type QuickAddKind = 'gasto' | 'ingreso'
 export interface QuickAdd {
-  open(kind?: 'gasto' | 'ingreso'): void
+  open(kind?: QuickAddKind): void
 }
 
 const QuickAddContext = createContext<QuickAdd>({ open: () => {} })
 
 export const useQuickAdd = () => useContext(QuickAddContext)
 
-// Marcador: la Tarea 10 reemplaza `open` por la apertura del registro rápido.
 export function QuickAddProvider({ children }: { children: ReactNode }) {
-  const value = useMemo<QuickAdd>(() => ({ open: () => {} }), [])
-  return <QuickAddContext.Provider value={value}>{children}</QuickAddContext.Provider>
+  const [kind, setKind] = useState<QuickAddKind | null>(null)
+  const open = useCallback((k: QuickAddKind = 'gasto') => setKind(k), [])
+  const value = useMemo<QuickAdd>(() => ({ open }), [open])
+  return (
+    <QuickAddContext.Provider value={value}>
+      {children}
+      {kind && <QuickAddSheet initialKind={kind} onClose={() => setKind(null)} />}
+    </QuickAddContext.Provider>
+  )
 }
