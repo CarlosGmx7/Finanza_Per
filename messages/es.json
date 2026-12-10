@@ -47,6 +47,31 @@
   "home": {
     "greeting": "Hola, {name}",
     "toAllocate": "Por asignar",
-    "loading": "Cargando..."
+    "loading": "Cargando...",
+    "available": "Disponible para gastar",
+    "freePct": "{pct}% libre",
+    "settings": "Ajustes",
+    "prevMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "distribute": "Repartir ingreso",
+    "categories": "Categorías",
+    "spentOf": "<spent></spent> / <assigned></assigned>",
+    "upcoming": "Próximos pagos",
+    "upcomingEmpty": "No tienes pagos fijos pendientes en este mes.",
+    "dueBadge": "Por pagar",
+    "dueOn": "Vence el {date}",
+    "emptyTitle": "Aún no hay nada repartido",
+    "emptyBody": "Reparte tu plata entre categorías para ver cuánto te queda disponible para gastar.",
+    "emptyBodyNoFunds": "Cuando registres un ingreso podrás repartirlo entre tus categorías."
+  },
+  "nav": {
+    "label": "Navegación principal",
+    "brand": "Finanza",
+    "home": "Inicio",
+    "movements": "Movimientos",
+    "debts": "Deudas",
+    "summary": "Resumen",
+    "settings": "Ajustes",
+    "add": "Registrar"
   }
 }

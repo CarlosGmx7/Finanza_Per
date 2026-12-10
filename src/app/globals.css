@@ -61,3 +61,18 @@ body {
 [data-num] {
   font-variant-numeric: tabular-nums;
 }
+
+.cat-chip {
+  color: var(--cat-l);
+  background: color-mix(in srgb, var(--cat-l) 14%, transparent);
+}
+:root[data-theme='dark'] .cat-chip {
+  color: var(--cat-d);
+  background: color-mix(in srgb, var(--cat-d) 18%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .cat-chip {
+    color: var(--cat-d);
+    background: color-mix(in srgb, var(--cat-d) 18%, transparent);
+  }
+}
