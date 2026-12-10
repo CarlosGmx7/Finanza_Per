@@ -5,12 +5,19 @@ import type { MonthSummary } from '@/domain/summary'
 import type { CurrencyCode } from '@/domain/types'
 
 const W = 360
-const H = 210
-const TOP = 22
+const H = 220
+const TOP = 38
 const BOTTOM = 30
-const BAR_W = 18
+const BAR_W = 22
 const GAP = 2
 const BASE = H - BOTTOM
+const LABEL_H = 15
+
+/** Barra con las esquinas superiores redondeadas (radio 4) y la base plana sobre el eje. */
+function barPath(x: number, bh: number): string {
+  const r = Math.min(4, bh)
+  return `M${x},${BASE} v${-(bh - r)} a${r},${r} 0 0 1 ${r},${-r} h${BAR_W - 2 * r} a${r},${r} 0 0 1 ${r},${r} v${bh - r} z`
+}
 
 function monthShort(start: string, lang: string): string {
   const [y, m] = start.split('-').map(Number)
@@ -54,9 +61,16 @@ export function MonthBars({
           const ariaName = `${name} ${y}`
           const x0 = i * slot
           const cx = x0 + slot / 2
+          const hIn = h(m.income)
+          const hOut = h(m.outflow)
+          // Si las barras son casi iguales, las etiquetas (centradas a 24 unidades) chocan: la de la barra menor sube un renglón.
+          const close = Math.abs(hIn - hOut) < LABEL_H + 2
+          const raiseOut = close && hOut <= hIn
+          const raiseIn = close && !raiseOut
+          const labelY = (bh: number, raised: boolean, other: number) => BASE - (raised ? Math.max(bh, other) : bh) - 4 - (raised ? LABEL_H : 0)
           const bars = [
-            { key: 'in', value: m.income, x: cx - GAP / 2 - BAR_W, fill: 'var(--accent)' },
-            { key: 'out', value: m.outflow, x: cx + GAP / 2, fill: 'var(--bar-neutral)' },
+            { key: 'in', value: m.income, raised: raiseIn, other: hOut, x: cx - GAP / 2 - BAR_W, fill: 'var(--accent)' },
+            { key: 'out', value: m.outflow, raised: raiseOut, other: hIn, x: cx + GAP / 2, fill: 'var(--bar-neutral)' },
           ]
           const isSel = i === selected
           return (
@@ -82,9 +96,9 @@ export function MonthBars({
                 const bh = h(b.value)
                 return (
                   <g key={b.key}>
-                    {bh > 0 && <path d={`M${b.x},${BASE} v${-(bh - Math.min(4, bh))} a${Math.min(4, bh)},${Math.min(4, bh)} 0 0 1 ${Math.min(4, bh)},${-Math.min(4, bh)} h${BAR_W - 2 * Math.min(4, bh)} a${Math.min(4, bh)},${Math.min(4, bh)} 0 0 1 ${Math.min(4, bh)},${Math.min(4, bh)} v${bh - Math.min(4, bh)} z`} fill={b.fill} />}
+                    {bh > 0 && <path d={barPath(b.x, bh)} fill={b.fill} />}
                     {b.value > 0 && (
-                      <text data-testid="bar-label" x={b.x + BAR_W / 2} y={BASE - bh - 4} textAnchor="middle" fontSize={9} fill="var(--muted)">
+                      <text data-testid="bar-label" x={b.x + BAR_W / 2} y={labelY(bh, b.raised, b.other)} textAnchor="middle" fontSize={11} fill="var(--muted)">
                         {formatMoney(b.value, currency, locale, { compact: true })}
                       </text>
                     )}

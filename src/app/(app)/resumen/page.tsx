@@ -11,7 +11,7 @@ import { monthLabel } from '@/ui/components/MonthSelector'
 import { MonthBars } from './month-bars'
 
 const MONTHS = 6
-const NEUTRAL = CATEGORY_COLORS.find((c) => c.id === 'pizarra')!
+const NEUTRAL = CATEGORY_COLORS.find((c) => c.id === 'pizarra') ?? { id: 'pizarra', light: '#475569', dark: '#94A3B8' }
 
 export default function ResumenPage() {
   const t = useTranslations('summary')
@@ -59,12 +59,13 @@ export default function ResumenPage() {
               const c = catById.get(row.categoryId)
               const light = c?.color ?? NEUTRAL.light
               const dark = CATEGORY_COLORS.find((x) => x.light === c?.color)?.dark ?? c?.color ?? NEUTRAL.dark
+              const pct = Math.round((row.spent / total) * 100)
               return (
                 <li key={row.categoryId} data-testid="top-category" className="flex items-center gap-3">
                   <span className="cat-dot size-3 shrink-0 rounded-full" style={{ ['--cat-l' as string]: light, ['--cat-d' as string]: dark }} aria-hidden="true" />
                   <span className="min-w-0 flex-1 truncate text-sm">{c?.name ?? t('uncategorized')}</span>
                   <MoneyText amount={row.spent} className="text-sm font-medium" />
-                  <span className="num w-10 text-right text-sm text-muted">{Math.round((row.spent / total) * 100)}%</span>
+                  <span className="num w-12 text-right text-sm text-muted">{pct < 1 && row.spent > 0 ? t('lessThanOne') : `${pct}%`}</span>
                 </li>
               )
             })}

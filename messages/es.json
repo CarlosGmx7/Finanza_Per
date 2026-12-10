@@ -266,6 +266,7 @@
     "monthAria": "{month}: entró {income}, salió {outflow}",
     "topTitle": "En qué se fue más",
     "topEmpty": "No hubo gastos en este mes.",
+    "lessThanOne": "<1%",
     "uncategorized": "Sin categoría"
   }
 }
