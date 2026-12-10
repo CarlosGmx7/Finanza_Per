@@ -62,7 +62,9 @@
     "dueOn": "Vence el {date}",
     "emptyTitle": "Aún no hay nada repartido",
     "emptyBody": "Reparte tu plata entre categorías para ver cuánto te queda disponible para gastar.",
-    "emptyBodyNoFunds": "Cuando registres un ingreso podrás repartirlo entre tus categorías."
+    "emptyBodyNoFunds": "Cuando registres un ingreso podrás repartirlo entre tus categorías.",
+    "move": "Mover",
+    "moveFrom": "Mover plata de {name}"
   },
   "nav": {
     "label": "Navegación principal",
@@ -92,6 +94,41 @@
     "error": "No pudimos guardar. Inténtalo de nuevo."
   },
   "distributeSheet": {
-    "title": "Repartir"
+    "title": "Repartir",
+    "toAllocate": "Por asignar: {amount}",
+    "fixedTitle": "Pagos fijos",
+    "fixedHint": "Apartamos lo que falta de tus pagos fijos del mes.",
+    "fixedAmount": "Apartar para {name}",
+    "debtTitle": "Abono a deuda",
+    "debtAmount": "Abono a {name}",
+    "debtSavingsPlazo": "Terminas {n, plural, one {# mes} other {# meses}} antes y ahorras {amount} en intereses",
+    "debtSavingsCuota": "Tu cuota baja a {installment} y ahorras {amount} en intereses",
+    "modePlazo": "Reducir plazo",
+    "modeCuota": "Reducir cuota",
+    "modeLabel": "Efecto del abono",
+    "skip": "Omitir",
+    "cushionTitle": "Colchón",
+    "cushionHint": "La mitad de lo que ganaste de más frente al mes pasado.",
+    "cushionAmount": "Colchón",
+    "categoriesTitle": "Categorías",
+    "categoryAmount": "Asignar a {name}",
+    "repeat": "Repetir lo del mes pasado",
+    "overflow": "Estás asignando más de lo que tienes.",
+    "invalid": "Revisa los montos: alguno supera lo permitido.",
+    "confirm": "Confirmar",
+    "saving": "Guardando...",
+    "error": "No pudimos guardar. Inténtalo de nuevo."
+  },
+  "moveMoney": {
+    "title": "Mover plata",
+    "from": "De",
+    "to": "A",
+    "amount": "Monto",
+    "toAllocate": "Por asignar",
+    "max": "Máximo: {amount}",
+    "confirm": "Mover",
+    "saving": "Moviendo...",
+    "error": "No pudimos mover la plata. Inténtalo de nuevo.",
+    "sameBucket": "Elige dos lugares distintos."
   }
 }

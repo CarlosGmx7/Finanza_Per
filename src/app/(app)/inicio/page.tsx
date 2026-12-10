@@ -12,6 +12,7 @@ import { ProgressBar } from '@/ui/components/ProgressBar'
 import { MoneyText } from '@/ui/components/MoneyText'
 import { CategoryChip } from '@/ui/components/CategoryChip'
 import { useDistribute } from '../distribute-context'
+import { MoveMoneySheet } from './move-money-sheet'
 
 function monthLabel(start: ISODate, lang: string): string {
   const [y, m] = start.split('-').map(Number)
@@ -30,6 +31,7 @@ export default function InicioPage() {
   const distribute = useDistribute()
   const { data } = useFinanceData()
   const [offset, setOffset] = useState(0)
+  const [moving, setMoving] = useState<string | null>(null)
   const monthStartDay = data?.profile.monthStartDay ?? 1
   const viewDate = offset === 0 ? undefined : shiftPeriod(getPeriod(localToday(), monthStartDay), monthStartDay, offset).start
   const budget = useBudget(viewDate)
@@ -120,6 +122,11 @@ export default function InicioPage() {
                       </div>
                       <ProgressBar value={ratio} status={l.status} label={c.name} />
                     </div>
+                    {offset === 0 && (
+                      <button type="button" aria-label={t('moveFrom', { name: c.name })} onClick={() => setMoving(c.id)} className="flex min-h-11 shrink-0 items-center rounded-lg px-2 text-sm font-medium text-accent">
+                        {t('move')}
+                      </button>
+                    )}
                   </div>
                 )
               })}
@@ -149,6 +156,7 @@ export default function InicioPage() {
           </Card>
         </section>
       </div>
+      {moving && <MoveMoneySheet fromCategoryId={moving} onClose={() => setMoving(null)} />}
     </main>
   )
 }

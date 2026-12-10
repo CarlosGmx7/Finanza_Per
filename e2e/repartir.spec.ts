@@ -1,0 +1,131 @@
+import { expect, test, type Page } from '@playwright/test'
+import { getPeriod, localToday, shiftPeriod } from '../src/domain/period'
+import { demoData, seedDemo } from './fixtures'
+
+const base = demoData()
+const start = base.allocations[0].periodStart
+
+async function seedWithDebt(page: Page) {
+  await seedDemo(page, {
+    profile: { ...base.profile, debtMode: 'sugerir', debtSuggestPct: 0.3 },
+    debts: [{ id: 'debt-1', name: 'Préstamo', lender: null, monthlyRate: 0.02, installment: 450000, paymentDay: 28, startDate: start, startingBalance: 10000000 }],
+    fixedPayments: [
+      ...base.fixedPayments,
+      { id: 'fx-prestamo', name: 'Cuota Préstamo', amount: 450000, dayOfMonth: 28, categoryId: 'cat-Otros', debtId: 'debt-1', active: true },
+    ],
+  })
+}
+
+async function registerExtraIncome(page: Page) {
+  await page.getByTestId('side-menu').getByRole('button', { name: 'Registrar' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Registrar' })
+  await dialog.getByRole('button', { name: 'Ingreso', exact: true }).click()
+  for (const k of ['1', '00', '00', '00']) await dialog.getByRole('button', { name: k, exact: true }).click()
+  await dialog.getByRole('button', { name: 'Ingreso ocasional' }).click()
+  await dialog.getByRole('button', { name: 'Guardar' }).click()
+}
+
+test('repartir un ingreso extra: fijos, abono sugerido y categoría', async ({ page }) => {
+  await seedWithDebt(page)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/inicio')
+  await registerExtraIncome(page)
+
+  const dialog = page.getByRole('dialog', { name: 'Repartir' })
+  await expect(dialog).toBeVisible()
+  // Por asignar 1.650.000 - fijos 470.000 - abono 300.000
+  await expect(dialog.getByTestId('distribute-counter')).toHaveText(/\$\s?880\.000/)
+  await expect(dialog.getByLabel('Apartar para Cuota Préstamo')).toHaveValue('450000')
+  await expect(dialog.getByLabel('Abono a Préstamo')).toHaveValue('300000')
+  await expect(dialog.getByTestId('debt-savings')).toContainText(/Terminas 1 mes antes y ahorras \$\s?[\d.]+ en intereses/)
+  await dialog.getByRole('button', { name: 'Reducir cuota' }).click()
+  await expect(dialog.getByTestId('debt-savings')).toContainText('Tu cuota baja a')
+  await dialog.getByRole('button', { name: 'Reducir plazo' }).click()
+
+  // más de lo disponible: Confirmar deshabilitado
+  const comida = dialog.getByLabel('Asignar a Comida')
+  const confirm = dialog.getByRole('button', { name: 'Confirmar' })
+  await comida.fill('900000')
+  await expect(dialog.getByTestId('distribute-counter')).toHaveClass(/text-danger/)
+  await expect(confirm).toBeDisabled()
+
+  await comida.fill('200000')
+  await expect(dialog.getByTestId('distribute-counter')).toHaveText(/\$\s?680\.000/)
+  await expect(confirm).toBeEnabled()
+  await confirm.click()
+
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByTestId('cat-Comida')).toContainText('$ 400.000')
+  await expect(page.getByTestId('por-asignar')).toHaveText(/\$\s?680\.000/)
+  const saved = await page.evaluate(() => JSON.parse(window.localStorage.getItem('finanza-demo')!))
+  const abono = saved.transactions.find((t: { kind: string }) => t.kind === 'abono')
+  expect(abono).toMatchObject({ amount: 300000, debtId: 'debt-1', mode: 'plazo' })
+  expect(saved.allocations.filter((a: { bucket: string }) => a.bucket === 'fijo')).toHaveLength(2)
+})
+
+test('abono reduciendo cuota actualiza la cuota de la deuda y del pago fijo', async ({ page }) => {
+  await seedWithDebt(page)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/inicio')
+  await registerExtraIncome(page)
+  const dialog = page.getByRole('dialog', { name: 'Repartir' })
+  await dialog.getByRole('button', { name: 'Reducir cuota' }).click()
+  await dialog.getByRole('button', { name: 'Confirmar' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const saved = await page.evaluate(() => JSON.parse(window.localStorage.getItem('finanza-demo')!))
+  expect(saved.debts[0].installment).toBeLessThan(450000)
+  expect(saved.fixedPayments.find((f: { id: string }) => f.id === 'fx-prestamo').amount).toBe(saved.debts[0].installment)
+})
+
+test('Repetir lo del mes pasado recorta a lo disponible', async ({ page }) => {
+  const msd = base.profile.monthStartDay
+  const prev = shiftPeriod(getPeriod(localToday(), msd), msd, -1).start
+  const old = (name: string, amount: number, n: number) => ({ id: `old-${n}`, date: prev, periodStart: prev, bucket: 'categoria' as const, bucketId: `cat-${name}`, amount })
+  await seedDemo(page, { allocations: [...base.allocations, old('Comida', 500000, 1), old('Ocio', 300000, 2)] })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/inicio')
+  await page.getByRole('button', { name: 'Repartir ingreso' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Repartir' })
+  // Por asignar 650.000 - Spotify 20.000 = 630.000 disponibles
+  await expect(dialog.getByTestId('distribute-counter')).toHaveText(/\$\s?630\.000/)
+  await dialog.getByRole('button', { name: 'Repetir lo del mes pasado' }).click()
+  await expect(dialog.getByLabel('Asignar a Comida')).toHaveValue('500000')
+  await expect(dialog.getByLabel('Asignar a Ocio')).toHaveValue('130000')
+  await expect(dialog.getByTestId('distribute-counter')).toHaveText(/\$\s?0/)
+  await expect(dialog.getByRole('button', { name: 'Confirmar' })).toBeEnabled()
+})
+
+test('mover plata de Comida a Ocio', async ({ page }) => {
+  await seedDemo(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/inicio')
+  await page.getByRole('button', { name: 'Mover plata de Comida' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Mover plata' })
+  await dialog.getByRole('combobox', { name: 'A', exact: true }).selectOption({ label: 'Ocio' })
+  const move = dialog.getByRole('button', { name: 'Mover', exact: true })
+  await dialog.getByLabel('Monto').fill('999999')
+  await expect(move).toBeDisabled()
+  await dialog.getByLabel('Monto').fill('50000')
+  await move.click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByTestId('cat-Comida')).toContainText('$ 150.000')
+  await expect(page.getByTestId('cat-Ocio')).toContainText('$ 150.000')
+  await expect(page.getByTestId('por-asignar')).toHaveText(/\$\s?650\.000/)
+})
+
+test('el panel atrapa el foco con Tab y bloquea el scroll del fondo', async ({ page }) => {
+  await seedDemo(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/inicio')
+  await page.getByRole('button', { name: 'Mover plata de Comida' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Mover plata' })
+  await expect(page.locator('body')).toHaveCSS('overflow', 'hidden')
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('Tab')
+    expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true)
+  }
+  await page.keyboard.press('Shift+Tab')
+  expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden')
+})

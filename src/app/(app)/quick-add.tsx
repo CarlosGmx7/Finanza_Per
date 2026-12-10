@@ -1,5 +1,5 @@
 'use client'
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { CURRENCIES, formatMoney, keypadPress, keypadToMoney, type KeypadKey } from '@/domain/money'
 import { localToday } from '@/domain/period'
@@ -21,6 +21,7 @@ export function QuickAddSheet({ initialKind, onClose }: { initialKind: QuickAddK
   const [incomeTypeId, setIncomeTypeId] = useState<string | null>(null)
   const [date, setDate] = useState(localToday())
   const [note, setNote] = useState('')
+  const submitting = useRef(false)
   const save = useFinanceMutation((repo, tx: Parameters<typeof repo.addTransaction>[0]) => repo.addTransaction(tx))
 
   if (!data) return null
@@ -32,7 +33,8 @@ export function QuickAddSheet({ initialKind, onClose }: { initialKind: QuickAddK
   const canSave = amount > 0 && !!chosen && !!date && !save.isPending
 
   const submit = async () => {
-    if (!canSave) return
+    if (!canSave || submitting.current) return
+    submitting.current = true
     const noteValue = note.trim() || null
     try {
       if (kind === 'gasto') {
@@ -46,6 +48,8 @@ export function QuickAddSheet({ initialKind, onClose }: { initialKind: QuickAddK
       }
     } catch {
       // el error se muestra con save.isError
+    } finally {
+      submitting.current = false
     }
   }
 
@@ -65,7 +69,7 @@ export function QuickAddSheet({ initialKind, onClose }: { initialKind: QuickAddK
       type="button"
       aria-pressed={selected}
       onClick={onPick}
-      className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${selected ? 'border-accent bg-accent/10 font-semibold' : 'border-border'}`}
+      className={`flex items-center gap-2 min-h-11 rounded-full border px-3 py-1.5 text-sm ${selected ? 'border-accent bg-accent/10 font-semibold' : 'border-border'}`}
     >
       {icon}
       {label}

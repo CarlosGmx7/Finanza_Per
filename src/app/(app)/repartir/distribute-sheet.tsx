@@ -1,0 +1,235 @@
+'use client'
+import { useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { buildDistributionDraft } from '@/domain/distribute'
+import { debtBalance, installmentFor, remainingInstallments, simulateExtraPayment } from '@/domain/debts'
+import { CURRENCIES, formatMoney } from '@/domain/money'
+import { getPeriod, localToday, shiftPeriod } from '@/domain/period'
+import type { Money } from '@/domain/types'
+import { useBudget, useFinanceData, useFinanceMutation } from '@/data/use-finance'
+import type { FinanceData, FinanceRepo } from '@/data/repo'
+import { AmountInput } from '@/ui/components/AmountInput'
+import { Sheet } from '@/ui/components/Sheet'
+import type { DistributeIncome } from '../distribute-context'
+
+type Mode = 'plazo' | 'cuota'
+const sum = (xs: Money[]) => xs.reduce((s, x) => s + x, 0)
+
+export function DistributeSheet({ income, onClose }: { income?: DistributeIncome; onClose: () => void }) {
+  const t = useTranslations('distributeSheet')
+  const { data } = useFinanceData()
+  const budget = useBudget()
+  return (
+    <Sheet title={t('title')} onClose={onClose}>
+      {data && budget ? <DistributeForm data={data} snapshot={budget} income={income} onClose={onClose} /> : null}
+    </Sheet>
+  )
+}
+
+function DistributeForm({ data, snapshot, income, onClose }: { data: FinanceData; snapshot: NonNullable<ReturnType<typeof useBudget>>; income?: DistributeIncome; onClose: () => void }) {
+  const t = useTranslations('distributeSheet')
+  const { currency, locale, monthStartDay } = data.profile
+  const decimals = CURRENCIES[currency].decimals
+  const money = (m: Money) => formatMoney(m, currency, locale)
+  const today = localToday()
+  const period = getPeriod(today, monthStartDay)
+  const prevPeriod = shiftPeriod(period, monthStartDay, -1)
+
+  const debtInfo = useMemo(
+    () => data.debts.map((debt) => ({ debt, balance: debtBalance(debt, data.transactions, data.debtAdjustments, data.fixedPayments) })),
+    [data],
+  )
+  const categories = useMemo(() => data.categories.filter((c) => !c.archived).sort((a, b) => a.sortOrder - b.sortOrder), [data.categories])
+  const prevAssigned = useMemo(() => {
+    const m = new Map<string, Money>()
+    for (const a of data.allocations) {
+      if (a.bucket === 'categoria' && a.bucketId && a.periodStart === prevPeriod.start) m.set(a.bucketId, (m.get(a.bucketId) ?? 0) + a.amount)
+    }
+    return m
+  }, [data.allocations, prevPeriod.start])
+
+  // Borrador inicial: se calcula una sola vez; después el usuario manda.
+  const [draft] = useState(() => {
+    const sumIncome = (start: string, end: string) =>
+      data.transactions.reduce((s, tx) => (tx.kind === 'ingreso' && tx.date >= start && tx.date < end ? s + tx.amount : s), 0)
+    return buildDistributionDraft({
+      snapshot,
+      income: income ?? { amount: 0, isExtra: false },
+      debts: debtInfo,
+      profile: data.profile,
+      incomeThisPeriod: sumIncome(period.start, period.end),
+      incomePrevPeriod: sumIncome(prevPeriod.start, prevPeriod.end),
+    })
+  })
+
+  const [fixed, setFixed] = useState<Record<string, Money>>(() => Object.fromEntries(draft.fixed.map((f) => [f.fixedPaymentId, f.amount])))
+  const [debtAmount, setDebtAmount] = useState(draft.debt?.amount ?? 0)
+  const [debtOmitted, setDebtOmitted] = useState(false)
+  const [mode, setMode] = useState<Mode>('plazo')
+  const [cushion, setCushion] = useState(draft.cushion)
+  const [cushionOmitted, setCushionOmitted] = useState(false)
+  const [cats, setCats] = useState<Record<string, Money>>({})
+  const submitting = useRef(false)
+  const save = useFinanceMutation((repo, args: { run: (repo: FinanceRepo) => Promise<void> }) => args.run(repo))
+
+  const fixedById = new Map(data.fixedPayments.map((f) => [f.id, f]))
+  const pendingById = new Map(snapshot.fixed.map((l) => [l.fixedPaymentId, Math.max(l.amount - l.reserved, 0)]))
+  const debtDraft = draft.debt && !debtOmitted ? draft.debt : null
+  const debtEntry = debtDraft ? debtInfo.find((d) => d.debt.id === debtDraft.debtId) : undefined
+  const debtValue = debtDraft ? debtAmount : 0
+  const cushionValue = cushion > 0 && !cushionOmitted ? cushion : 0
+
+  const fixedTotal = sum(Object.values(fixed))
+  const catsTotal = sum(Object.values(cats))
+  const total = fixedTotal + debtValue + cushionValue + catsTotal
+  const counter = snapshot.porAsignar - total
+  const invalid =
+    draft.fixed.some((f) => (fixed[f.fixedPaymentId] ?? 0) > (pendingById.get(f.fixedPaymentId) ?? 0)) ||
+    (!!debtEntry && debtValue > debtEntry.balance)
+  const canConfirm = counter >= 0 && total > 0 && !invalid && !save.isPending
+
+  const sim = debtEntry && debtValue > 0 ? simulateExtraPayment(debtEntry.balance, debtEntry.debt.monthlyRate, debtEntry.debt.installment, debtValue) : null
+
+  const repeatLast = () => {
+    let left = Math.max(snapshot.porAsignar - fixedTotal - debtValue - cushionValue, 0)
+    const next: Record<string, Money> = {}
+    for (const c of categories) {
+      const amount = Math.min(Math.max(prevAssigned.get(c.id) ?? 0, 0), left)
+      if (amount > 0) next[c.id] = amount
+      left -= amount
+    }
+    setCats(next)
+  }
+  const hasPrev = categories.some((c) => (prevAssigned.get(c.id) ?? 0) > 0)
+
+  const confirm = async () => {
+    if (!canConfirm || submitting.current) return
+    submitting.current = true
+    const base = { date: today, periodStart: period.start }
+    const allocations = [
+      ...draft.fixed.map((f) => ({ ...base, bucket: 'fijo' as const, bucketId: f.fixedPaymentId, amount: fixed[f.fixedPaymentId] ?? 0 })),
+      ...(cushionValue > 0 ? [{ ...base, bucket: 'colchon' as const, bucketId: null, amount: cushionValue }] : []),
+      ...categories.map((c) => ({ ...base, bucket: 'categoria' as const, bucketId: c.id, amount: cats[c.id] ?? 0 })),
+    ].filter((a) => a.amount > 0)
+    try {
+      await save.mutateAsync({
+        run: async (repo) => {
+          if (allocations.length > 0) await repo.addAllocations(allocations)
+          if (debtEntry && debtValue > 0) {
+            const { debt, balance } = debtEntry
+            await repo.addTransaction({ kind: 'abono', date: today, amount: debtValue, debtId: debt.id, mode, note: null })
+            const newBalance = balance - debtValue
+            const remaining = remainingInstallments(balance, debt.monthlyRate, debt.installment)
+            if (mode === 'cuota' && newBalance > 0 && remaining !== null) {
+              const installment = Math.max(installmentFor(newBalance, debt.monthlyRate, remaining), Math.round(newBalance * debt.monthlyRate) + 1)
+              await repo.upsertDebt({ ...debt, installment })
+              const linked = data.fixedPayments.find((f) => f.debtId === debt.id)
+              if (linked) await repo.upsertFixedPayment({ ...linked, amount: installment })
+            }
+          }
+        },
+      })
+      onClose()
+    } catch {
+      // el error se muestra con save.isError
+    } finally {
+      submitting.current = false
+    }
+  }
+
+  const section = 'flex flex-col gap-2 border-t border-border pt-3'
+  const row = 'flex items-center justify-between gap-3'
+  const modeBtn = (m: Mode, label: string) => (
+    <button
+      type="button"
+      aria-pressed={mode === m}
+      onClick={() => setMode(m)}
+      className={`min-h-11 flex-1 rounded-lg px-3 text-sm font-medium ${mode === m ? 'bg-card text-text shadow-[var(--shadow-card)]' : 'text-muted'}`}
+    >
+      {label}
+    </button>
+  )
+
+  return (
+    <div className="flex flex-col gap-3">
+      <p data-testid="distribute-counter" className={`sticky top-0 z-10 -mx-1 rounded-xl bg-bg px-3 py-2 text-base font-semibold ${counter < 0 ? 'text-danger' : ''}`}>
+        {t('toAllocate', { amount: money(counter) })}
+      </p>
+
+      {draft.fixed.length > 0 && (
+        <section aria-labelledby="dist-fixed" className={section}>
+          <h3 id="dist-fixed" className="text-sm font-semibold">{t('fixedTitle')}</h3>
+          <p className="text-xs text-muted">{t('fixedHint')}</p>
+          {draft.fixed.map((f) => {
+            const name = fixedById.get(f.fixedPaymentId)?.name ?? ''
+            return (
+              <div key={f.fixedPaymentId} className={row}>
+                <span className="truncate text-sm">{name}</span>
+                <AmountInput value={fixed[f.fixedPaymentId] ?? 0} onChange={(m) => setFixed((s) => ({ ...s, [f.fixedPaymentId]: m }))} label={t('fixedAmount', { name })} decimals={decimals} />
+              </div>
+            )
+          })}
+        </section>
+      )}
+
+      {debtDraft && debtEntry && (
+        <section aria-labelledby="dist-debt" className={section}>
+          <div className={row}>
+            <h3 id="dist-debt" className="text-sm font-semibold">{t('debtTitle')}</h3>
+            <button type="button" onClick={() => setDebtOmitted(true)} className="min-h-11 px-2 text-sm text-muted">{t('skip')}</button>
+          </div>
+          <div className={row}>
+            <span className="truncate text-sm">{debtEntry.debt.name}</span>
+            <AmountInput value={debtAmount} onChange={setDebtAmount} label={t('debtAmount', { name: debtEntry.debt.name })} decimals={decimals} />
+          </div>
+          {sim && (
+            <p data-testid="debt-savings" className="text-sm text-accent">
+              {mode === 'plazo'
+                ? t('debtSavingsPlazo', { n: sim.plazo.monthsSaved, amount: money(sim.plazo.interestSaved) })
+                : t('debtSavingsCuota', { installment: money(sim.cuota.newInstallment), amount: money(sim.cuota.interestSaved) })}
+            </p>
+          )}
+          <div role="group" aria-label={t('modeLabel')} className="flex gap-1 rounded-xl bg-bg p-1">
+            {modeBtn('plazo', t('modePlazo'))}
+            {modeBtn('cuota', t('modeCuota'))}
+          </div>
+        </section>
+      )}
+
+      {draft.cushion > 0 && !cushionOmitted && (
+        <section aria-labelledby="dist-cushion" className={section}>
+          <div className={row}>
+            <h3 id="dist-cushion" className="text-sm font-semibold">{t('cushionTitle')}</h3>
+            <button type="button" onClick={() => setCushionOmitted(true)} className="min-h-11 px-2 text-sm text-muted">{t('skip')}</button>
+          </div>
+          <p className="text-xs text-muted">{t('cushionHint')}</p>
+          <div className="flex justify-end">
+            <AmountInput value={cushion} onChange={setCushion} label={t('cushionAmount')} decimals={decimals} />
+          </div>
+        </section>
+      )}
+
+      <section aria-labelledby="dist-cats" className={section}>
+        <div className={row}>
+          <h3 id="dist-cats" className="text-sm font-semibold">{t('categoriesTitle')}</h3>
+          <button type="button" disabled={!hasPrev} onClick={repeatLast} className="min-h-11 px-2 text-sm font-medium text-accent disabled:opacity-40">
+            {t('repeat')}
+          </button>
+        </div>
+        {categories.map((c) => (
+          <div key={c.id} className={row}>
+            <span className="truncate text-sm">{c.name}</span>
+            <AmountInput value={cats[c.id] ?? 0} onChange={(m) => setCats((s) => ({ ...s, [c.id]: m }))} label={t('categoryAmount', { name: c.name })} decimals={decimals} />
+          </div>
+        ))}
+      </section>
+
+      {counter < 0 && <p role="alert" className="text-sm text-danger">{t('overflow')}</p>}
+      {invalid && <p role="alert" className="text-sm text-danger">{t('invalid')}</p>}
+      {save.isError && <p role="alert" className="text-sm text-danger">{t('error')}</p>}
+      <button type="button" disabled={!canConfirm} onClick={confirm} className="min-h-11 rounded-xl bg-accent py-3 text-base font-semibold text-white disabled:opacity-40">
+        {save.isPending ? t('saving') : t('confirm')}
+      </button>
+    </div>
+  )
+}
