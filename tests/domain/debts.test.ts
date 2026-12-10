@@ -94,6 +94,21 @@ describe('debts', () => {
       const txs = [abono('2026-03-01', 100000), abono('2026-02-28', 999999)]
       expect(debtBalance(d, txs, adj, [])).toBe(9500000)
     })
+    it('mismo día: un pago anterior al ajuste no se descuenta otra vez; uno posterior sí', () => {
+      const adj: DebtAdjustment[] = [{ id: 'j1', debtId: 'd1', date: '2026-03-01', balance: 9600000, createdAt: '2026-03-01T15:00:00.000Z' }]
+      const before = { ...abono('2026-03-01', 100000), createdAt: '2026-03-01T10:00:00.000Z' }
+      const after = { ...abono('2026-03-01', 100000), id: 'a2', createdAt: '2026-03-01T18:00:00.000Z' }
+      expect(debtBalance(d, [before], adj, [])).toBe(9600000)
+      expect(debtBalance(d, [after], adj, [])).toBe(9500000)
+      expect(debtBalance(d, [before, after], adj, [])).toBe(9500000)
+    })
+    it('dos ajustes el mismo día: manda el último creado', () => {
+      const adj: DebtAdjustment[] = [
+        { id: 'j2', debtId: 'd1', date: '2026-03-01', balance: 9000000, createdAt: '2026-03-01T18:00:00.000Z' },
+        { id: 'j1', debtId: 'd1', date: '2026-03-01', balance: 9600000, createdAt: '2026-03-01T10:00:00.000Z' },
+      ]
+      expect(debtBalance(d, [], adj, [])).toBe(9000000)
+    })
     it('ignora pagos de fijos de otra deuda y abonos de otra deuda; mínimo 0', () => {
       expect(debtBalance(d, [pago('2026-02-05', 250000, 'fp1'), abono('2026-02-06', 5, 'x')], [], [fp('other')])).toBe(10000000)
       expect(debtBalance(d, [abono('2026-02-06', 20000000)], [], [])).toBe(0)

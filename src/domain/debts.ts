@@ -11,22 +11,26 @@ export function splitInstallment(balance: Money, monthlyRate: number, paid: Mone
   return { interest, principal }
 }
 
+// Orden cronológico por (fecha, createdAt); sin createdAt cuenta como lo más antiguo del día.
+const at = (x: { date: string; createdAt?: string }) => `${x.date}|${x.createdAt ?? ''}`
+
 // Saldo = último ajuste manual (o saldo inicial en startDate) menos pagos de capital y abonos desde ese punto.
+// Un movimiento del mismo día cuenta solo si se registró después del ajuste.
 export function debtBalance(
   debt: Debt,
   transactions: Transaction[],
   adjustments: DebtAdjustment[],
   fixedPayments: FixedPayment[],
 ): Money {
-  let baseDate = debt.startDate
+  let baseAt = at({ date: debt.startDate })
   let base = debt.startingBalance
   for (const a of adjustments) {
-    if (a.debtId === debt.id && a.date >= baseDate) { baseDate = a.date; base = a.balance }
+    if (a.debtId === debt.id && at(a) >= baseAt) { baseAt = at(a); base = a.balance }
   }
   const fixedIds = new Set(fixedPayments.filter((f) => f.debtId === debt.id).map((f) => f.id))
   let balance = base
   for (const t of transactions) {
-    if (t.date < baseDate) continue
+    if (at(t) < baseAt) continue
     if (t.kind === 'pago_fijo' && fixedIds.has(t.fixedPaymentId)) balance -= t.principal
     else if (t.kind === 'abono' && t.debtId === debt.id) balance -= t.amount
   }
