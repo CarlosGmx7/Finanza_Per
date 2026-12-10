@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { LocalRepo } from '@/data/local-repo'
 import { computeBudget } from '@/domain/budget'
-import { DEFAULT_CATEGORIES, DEFAULT_INCOME_TYPES } from '@/data/defaults'
+import { DEFAULT_ANT_TYPES, DEFAULT_CATEGORIES, DEFAULT_INCOME_TYPES } from '@/data/defaults'
 import { ICONS } from '@/ui/icons/catalog'
 import { CATEGORY_COLORS } from '@/ui/icons/palette'
 
@@ -30,6 +30,63 @@ describe('defaults', () => {
     for (const c of DEFAULT_CATEGORIES) expect(lights).toContain(c.color)
     expect(new Set(DEFAULT_CATEGORIES.map((c) => c.color)).size).toBe(10)
     expect(DEFAULT_INCOME_TYPES).toEqual([{ name: 'Salario', isExtra: false }, { name: 'Ingreso ocasional', isExtra: true }])
+  })
+})
+
+describe('tipos hormiga', () => {
+  it('defaults: 5 tipos con íconos del catálogo y colores de la paleta', () => {
+    expect(DEFAULT_ANT_TYPES.map((t) => t.name)).toEqual(['Café', 'Snacks', 'Domicilios', 'Antojos', 'Transporte por app'])
+    const lights = CATEGORY_COLORS.map((c) => c.light)
+    for (const t of DEFAULT_ANT_TYPES) {
+      expect(ICONS.some((i) => i.name === t.icon), t.icon).toBe(true)
+      expect(lights).toContain(t.color)
+    }
+    expect(new Set(DEFAULT_ANT_TYPES.map((t) => t.color)).size).toBe(5)
+  })
+  it('seedAntTypes es idempotente y no siembra si hay tipos archivados', async () => {
+    await repo.seedAntTypes()
+    await repo.seedAntTypes()
+    const d = await repo.loadAll()
+    expect(d.antTypes).toHaveLength(5)
+    expect(d.antTypes.map((t) => t.sortOrder)).toEqual([0, 1, 2, 3, 4])
+    const other = new LocalRepo(memoryStorage())
+    const t = await other.upsertAntType({ name: 'X', icon: 'Coffee', color: '#000', sortOrder: 0, archived: true })
+    await other.seedAntTypes()
+    expect((await other.loadAll()).antTypes).toEqual([t])
+  })
+  it('removeAntType archiva si algún gasto lo usa; si no, borra', async () => {
+    await repo.seedDefaults()
+    await repo.seedAntTypes()
+    const d = await repo.loadAll()
+    const [used, unused] = d.antTypes
+    await repo.addTransaction({ kind: 'gasto', date: '2026-12-01', amount: 3000, categoryId: d.categories[0].id, antTypeId: used.id, note: null })
+    await repo.removeAntType(used.id)
+    await repo.removeAntType(unused.id)
+    const after = (await repo.loadAll()).antTypes
+    expect(after.find((t) => t.id === used.id)?.archived).toBe(true)
+    expect(after.find((t) => t.id === unused.id)).toBeUndefined()
+  })
+  it('upsertAntType crea y edita', async () => {
+    const t = await repo.upsertAntType({ name: 'Café', icon: 'Coffee', color: '#111', sortOrder: 0, archived: false })
+    await repo.upsertAntType({ ...t, name: 'Cafecito' })
+    expect((await repo.loadAll()).antTypes).toEqual([{ ...t, name: 'Cafecito' }])
+  })
+  it('al dejar de ser gasto la transacción pierde antTypeId', async () => {
+    await repo.seedDefaults()
+    await repo.seedAntTypes()
+    const d = await repo.loadAll()
+    const tx = await repo.addTransaction({ kind: 'gasto', date: '2026-12-01', amount: 3000, categoryId: d.categories[0].id, antTypeId: d.antTypes[0].id, note: null })
+    await repo.updateTransaction({ id: tx.id, kind: 'ingreso', date: '2026-12-01', amount: 3000, incomeTypeId: d.incomeTypes[0].id, note: null })
+    expect(JSON.stringify((await repo.loadAll()).transactions[0])).not.toContain('antTypeId')
+  })
+  it('datos viejos sin antTypes cargan con []', async () => {
+    storage.setItem('finanza-demo', JSON.stringify({ categories: [], transactions: [] }))
+    expect((await repo.loadAll()).antTypes).toEqual([])
+  })
+  it('deleteAccount limpia los tipos', async () => {
+    await repo.seedAntTypes()
+    await repo.deleteAccount()
+    expect((await repo.loadAll()).antTypes).toEqual([])
   })
 })
 

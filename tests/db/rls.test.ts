@@ -106,6 +106,54 @@ describe('claves foráneas por usuario', () => {
   })
 })
 
+describe('tipos de gasto hormiga', () => {
+  test('RLS: otro usuario no ve ni inserta con user ajeno', async () => {
+    const at = randomUUID()
+    await db.query("insert into ant_types(id, user_id, name, icon, color) values ($1, $2, 'Café','Coffee','#fff')", [at, A])
+    try {
+      await asUser(B, async () => {
+        expect((await db.query('select * from ant_types')).rows).toHaveLength(0)
+        expect((await db.query("update ant_types set name = 'x' where id = $1", [at])).rowCount).toBe(0)
+        expect((await db.query('delete from ant_types where id = $1', [at])).rowCount).toBe(0)
+        expect(await fails("insert into ant_types(user_id, name, icon, color) values ($1, 'Hack','x','#fff')", [A])).toMatch(/row-level security/)
+      })
+      await asUser(A, async () => {
+        expect((await db.query('select * from ant_types')).rows).toHaveLength(1)
+      })
+    } finally {
+      await db.query('delete from ant_types where user_id in ($1, $2)', [A, B])
+    }
+  })
+
+  test('FK compuesta: B no puede apuntar al tipo de A', async () => {
+    const at = randomUUID()
+    const cat = randomUUID()
+    await db.query("insert into ant_types(id, user_id, name, icon, color) values ($1, $2, 'Café','Coffee','#fff')", [at, A])
+    await db.query("insert into categories(id, user_id, name, icon, color) values ($1, $2, 'C','x','#fff')", [cat, B])
+    try {
+      await asUser(B, async () => {
+        expect(await fails("insert into transactions(kind, date, amount, category_id, ant_type_id) values ('gasto','2026-01-01',100,$1,$2)", [cat, at]))
+          .toMatch(/foreign key/)
+      })
+    } finally {
+      await db.query('delete from categories where id = $1', [cat])
+      await db.query('delete from ant_types where id = $1', [at])
+    }
+  })
+
+  test('ant_type_id solo en gastos; el propio dueño sí puede usarlo', async () => {
+    await asUser(A, async () => {
+      const cid = (await db.query("insert into categories(name, icon, color) values ('C','x','#fff') returning id")).rows[0].id
+      const tid = (await db.query("insert into ant_types(name, icon, color) values ('Café','Coffee','#fff') returning id")).rows[0].id
+      await db.query("insert into transactions(kind, date, amount, category_id, ant_type_id) values ('gasto','2026-01-01',100,$1,$2)", [cid, tid])
+      const it = (await db.query("insert into income_types(name) values ('Salario') returning id")).rows[0].id
+      expect(await fails("insert into transactions(kind, date, amount, income_type_id, ant_type_id) values ('ingreso','2026-01-01',100,$1,$2)", [it, tid]))
+        .toMatch(/violates/)
+      expect(await fails('delete from ant_types where id = $1', [tid])).toMatch(/foreign key/)
+    })
+  })
+})
+
 describe('checks', () => {
   test('checks de montos y tipos', async () => {
     await asUser(A, async () => {
@@ -178,7 +226,7 @@ describe('change_month_start_day', () => {
     }
   }
   async function cleanup() {
-    for (const t of ['allocations', 'transactions', 'fixed_payments', 'categories']) await db.query(`delete from ${t} where user_id in ($1, $2)`, [A, B])
+    for (const t of ['allocations', 'transactions', 'fixed_payments', 'categories', 'ant_types']) await db.query(`delete from ${t} where user_id in ($1, $2)`, [A, B])
     await db.query('update profiles set month_start_day = 1 where user_id in ($1, $2)', [A, B])
   }
   const snapshot = async (uid: string) => ({

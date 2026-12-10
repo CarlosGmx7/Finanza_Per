@@ -1,10 +1,11 @@
-import type { Allocation, Category, Debt, DebtAdjustment, FixedPayment, Id, IncomeType, ISODate, Profile, Transaction } from '@/domain/types'
+import type { Allocation, AntType, Category, Debt, DebtAdjustment, FixedPayment, Id, IncomeType, ISODate, Profile, Transaction } from '@/domain/types'
 import { LocalRepo } from './local-repo'
 import { SupabaseRepo } from './supabase-repo'
 
 export interface FinanceData {
   profile: Profile
   categories: Category[]
+  antTypes: AntType[]
   incomeTypes: IncomeType[]
   fixedPayments: FixedPayment[]
   debts: Debt[]
@@ -25,6 +26,9 @@ export interface FinanceRepo {
   changeMonthStartDay(newDay: number, today: ISODate): Promise<void>
   upsertCategory(c: New<Category> & { id?: Id }): Promise<Category>
   removeCategory(id: Id): Promise<void> // archiva si tiene movimientos, si no borra
+  upsertAntType(t: New<AntType> & { id?: Id }): Promise<AntType>
+  removeAntType(id: Id): Promise<void> // archiva si algún gasto lo usa, si no borra
+  seedAntTypes(): Promise<void> // crea los sugeridos solo si el usuario no tiene ningún tipo (activo o archivado)
   upsertIncomeType(t: New<IncomeType> & { id?: Id }): Promise<IncomeType>
   upsertFixedPayment(f: New<FixedPayment> & { id?: Id }): Promise<FixedPayment>
   removeFixedPayment(id: Id): Promise<void> // desactiva

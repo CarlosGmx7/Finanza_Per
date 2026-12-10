@@ -23,6 +23,14 @@ export const DEFAULT_CATEGORIES: { name: string; icon: string; color: string }[]
   { name: 'Otros', icon: OTHER_CATEGORY_ICON, color: color('pizarra') },
 ]
 
+export const DEFAULT_ANT_TYPES: { name: string; icon: string; color: string }[] = [
+  { name: 'Café', icon: 'Coffee', color: color('ambar') },
+  { name: 'Snacks', icon: 'Cookie', color: color('naranja') },
+  { name: 'Domicilios', icon: 'Package', color: color('violeta') },
+  { name: 'Antojos', icon: 'Pizza', color: color('rosa') },
+  { name: 'Transporte por app', icon: 'Car', color: color('azul') },
+]
+
 export const DEFAULT_INCOME_TYPES: { name: string; isExtra: boolean }[] = [
   { name: 'Salario', isExtra: false },
   { name: 'Ingreso ocasional', isExtra: true },

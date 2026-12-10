@@ -20,6 +20,7 @@ export function demoData(overrides: Partial<FinanceData> = {}): FinanceData {
   const data: FinanceData = {
     profile,
     categories,
+    antTypes: [],
     incomeTypes,
     fixedPayments: [{ id: 'fx-spotify', name: 'Spotify', amount: 20000, dayOfMonth: 28, categoryId: id('Ocio'), debtId: null, active: true }],
     debts: [],

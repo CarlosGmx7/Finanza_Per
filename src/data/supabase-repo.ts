@@ -1,7 +1,7 @@
 import { createBrowserClient } from '@supabase/ssr'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Allocation, Category, Debt, DebtAdjustment, FixedPayment, Id, IncomeType, ISODate, Profile, Transaction } from '@/domain/types'
-import { DEFAULT_CATEGORIES, DEFAULT_INCOME_TYPES, DEFAULT_PROFILE } from './defaults'
+import type { Allocation, AntType, Category, Debt, DebtAdjustment, FixedPayment, Id, IncomeType, ISODate, Profile, Transaction } from '@/domain/types'
+import { DEFAULT_ANT_TYPES, DEFAULT_CATEGORIES, DEFAULT_INCOME_TYPES, DEFAULT_PROFILE } from './defaults'
 import { fetchAllPages } from './paginate'
 import type { FinanceData, FinanceRepo, New } from './repo'
 
@@ -24,6 +24,8 @@ const profileTo = (p: Partial<Profile>): Row => {
 }
 const categoryFrom = (r: Row): Category => ({ id: r.id, name: r.name, icon: r.icon, color: r.color, sortOrder: r.sort_order, archived: r.archived })
 const categoryTo = (c: Partial<Category>): Row => ({ id: c.id, name: c.name, icon: c.icon, color: c.color, sort_order: c.sortOrder, archived: c.archived })
+const antTypeFrom = (r: Row): AntType => ({ id: r.id, name: r.name, icon: r.icon, color: r.color, sortOrder: r.sort_order, archived: r.archived })
+const antTypeTo = (a: Partial<AntType>): Row => ({ id: a.id, name: a.name, icon: a.icon, color: a.color, sort_order: a.sortOrder, archived: a.archived })
 const incomeTypeFrom = (r: Row): IncomeType => ({ id: r.id, name: r.name, isExtra: r.is_extra })
 const incomeTypeTo = (t: Partial<IncomeType>): Row => ({ id: t.id, name: t.name, is_extra: t.isExtra })
 const fixedFrom = (r: Row): FixedPayment => ({
@@ -45,7 +47,7 @@ const txFrom = (r: Row): Transaction => {
   const base = { id: r.id, date: r.date, amount: Number(r.amount), note: r.note, createdAt: isoAt(r.created_at) }
   switch (r.kind) {
     case 'ingreso': return { ...base, kind: 'ingreso', incomeTypeId: r.income_type_id }
-    case 'gasto': return { ...base, kind: 'gasto', categoryId: r.category_id }
+    case 'gasto': return { ...base, kind: 'gasto', categoryId: r.category_id, antTypeId: r.ant_type_id }
     case 'pago_fijo':
       return { ...base, kind: 'pago_fijo', fixedPaymentId: r.fixed_payment_id, periodStart: r.period_start, interest: Number(r.interest), principal: Number(r.principal) }
     case 'abono': return { ...base, kind: 'abono', debtId: r.debt_id, mode: r.mode }
@@ -55,7 +57,7 @@ const txFrom = (r: Row): Transaction => {
 const txTo = (t: New<Transaction> & { id?: Id }): Row => {
   const row: Row = { id: t.id, kind: t.kind, date: t.date, amount: t.amount, note: t.note }
   if (t.kind === 'ingreso') row.income_type_id = t.incomeTypeId
-  if (t.kind === 'gasto') row.category_id = t.categoryId
+  if (t.kind === 'gasto') Object.assign(row, { category_id: t.categoryId, ant_type_id: t.antTypeId ?? null })
   if (t.kind === 'pago_fijo') Object.assign(row, { fixed_payment_id: t.fixedPaymentId, period_start: t.periodStart, interest: t.interest, principal: t.principal })
   if (t.kind === 'abono') Object.assign(row, { debt_id: t.debtId, mode: t.mode })
   return row
@@ -99,9 +101,10 @@ export class SupabaseRepo implements FinanceRepo {
   }
 
   async loadAll(): Promise<FinanceData> {
-    const [profile, categories, incomeTypes, fixed, debts, tx, alloc, adj] = await Promise.all([
+    const [profile, categories, antTypes, incomeTypes, fixed, debts, tx, alloc, adj] = await Promise.all([
       this.ok<Row>(this.db.from('profiles').select('*').single()),
       this.list('categories', 'sort_order'),
+      this.list('ant_types', 'sort_order'),
       this.list('income_types'),
       this.list('fixed_payments'),
       this.list('debts'),
@@ -112,6 +115,7 @@ export class SupabaseRepo implements FinanceRepo {
     return {
       profile: profileFrom(profile),
       categories: categories.map(categoryFrom),
+      antTypes: antTypes.map(antTypeFrom),
       incomeTypes: incomeTypes.map(incomeTypeFrom),
       fixedPayments: fixed.map(fixedFrom),
       debts: debts.map(debtFrom),
@@ -143,6 +147,19 @@ export class SupabaseRepo implements FinanceRepo {
     if (used) await this.ok(this.db.from('categories').update({ archived: true }).eq('id', id))
     else await this.ok(this.db.from('categories').delete().eq('id', id))
   }
+  upsertAntType(t: New<AntType> & { id?: Id }) {
+    return this.save('ant_types', antTypeTo(t), antTypeFrom)
+  }
+  async removeAntType(id: Id) {
+    if ((await this.count('transactions', 'ant_type_id', id)) > 0) await this.ok(this.db.from('ant_types').update({ archived: true }).eq('id', id))
+    else await this.ok(this.db.from('ant_types').delete().eq('id', id))
+  }
+  async seedAntTypes() {
+    const { count, error } = await this.db.from('ant_types').select('id', { count: 'exact', head: true })
+    if (error) throw new Error(error.message)
+    if (count === 0)
+      await this.ok(this.db.from('ant_types').insert(DEFAULT_ANT_TYPES.map((t, i) => ({ name: t.name, icon: t.icon, color: t.color, sort_order: i }))))
+  }
   upsertIncomeType(t: New<IncomeType> & { id?: Id }) {
     return this.save('income_types', incomeTypeTo(t), incomeTypeFrom)
   }
@@ -164,7 +181,7 @@ export class SupabaseRepo implements FinanceRepo {
   async updateTransaction(t: Transaction) {
     const { id, ...row } = txTo(t)
     await this.ok(
-      this.db.from('transactions').update({ income_type_id: null, category_id: null, fixed_payment_id: null, period_start: null, interest: null, principal: null, debt_id: null, mode: null, ...clean(row) }).eq('id', id),
+      this.db.from('transactions').update({ income_type_id: null, category_id: null, ant_type_id: null, fixed_payment_id: null, period_start: null, interest: null, principal: null, debt_id: null, mode: null, ...clean(row) }).eq('id', id),
     )
   }
   async removeTransaction(id: Id) {
@@ -190,7 +207,7 @@ export class SupabaseRepo implements FinanceRepo {
   /** Borra las filas del usuario en orden de dependencia y cierra sesión. El usuario de auth no se borra (requiere service role). */
   async deleteAccount() {
     const all = (t: string) => this.ok(this.db.from(t).delete().not('id', 'is', null))
-    for (const t of ['allocations', 'debt_adjustments', 'transactions', 'fixed_payments', 'debts', 'categories', 'income_types']) await all(t)
+    for (const t of ['allocations', 'debt_adjustments', 'transactions', 'ant_types', 'fixed_payments', 'debts', 'categories', 'income_types']) await all(t)
     await this.saveProfile({ ...DEFAULT_PROFILE })
     await this.db.auth.signOut()
   }

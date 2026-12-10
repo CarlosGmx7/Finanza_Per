@@ -1,6 +1,6 @@
 import { remapPeriodStart } from '@/domain/period'
-import type { Allocation, Category, Debt, DebtAdjustment, FixedPayment, Id, IncomeType, ISODate, Profile, Transaction } from '@/domain/types'
-import { DEFAULT_CATEGORIES, DEFAULT_INCOME_TYPES, DEFAULT_PROFILE } from './defaults'
+import type { Allocation, AntType, Category, Debt, DebtAdjustment, FixedPayment, Id, IncomeType, ISODate, Profile, Transaction } from '@/domain/types'
+import { DEFAULT_ANT_TYPES, DEFAULT_CATEGORIES, DEFAULT_INCOME_TYPES, DEFAULT_PROFILE } from './defaults'
 import type { FinanceData, FinanceRepo, New } from './repo'
 
 export interface StorageLike {
@@ -13,6 +13,7 @@ const KEY = 'finanza-demo'
 const emptyData = (): FinanceData => ({
   profile: { ...DEFAULT_PROFILE },
   categories: [],
+  antTypes: [],
   incomeTypes: [],
   fixedPayments: [],
   debts: [],
@@ -102,6 +103,23 @@ export class LocalRepo implements FinanceRepo {
       } else d.categories = d.categories.filter((x) => x.id !== id)
     })
   }
+  async upsertAntType(t: New<AntType> & { id?: Id }) {
+    return this.mutate((d) => this.upsert(d.antTypes, t))
+  }
+  async removeAntType(id: Id) {
+    this.mutate((d) => {
+      if (d.transactions.some((t) => t.kind === 'gasto' && t.antTypeId === id)) {
+        const a = d.antTypes.find((x) => x.id === id)
+        if (a) a.archived = true
+      } else d.antTypes = d.antTypes.filter((x) => x.id !== id)
+    })
+  }
+  async seedAntTypes() {
+    this.mutate((d) => {
+      if (d.antTypes.length === 0)
+        d.antTypes = DEFAULT_ANT_TYPES.map((t, i) => ({ ...t, id: crypto.randomUUID(), sortOrder: i, archived: false }))
+    })
+  }
   async upsertIncomeType(t: New<IncomeType> & { id?: Id }) {
     return this.mutate((d) => this.upsert(d.incomeTypes, t))
   }
@@ -139,7 +157,7 @@ export class LocalRepo implements FinanceRepo {
       const i = d.transactions.findIndex((x) => x.id === t.id)
       const prev = d.transactions[i]
       if (t.kind === 'pago_fijo' && (prev?.kind !== 'pago_fijo' || prev.periodStart !== t.periodStart)) checkPeriodStart(d, t.periodStart)
-      if (i >= 0) d.transactions[i] = { ...t, createdAt: d.transactions[i].createdAt }
+      if (i >= 0) d.transactions[i] = { ...t, createdAt: d.transactions[i].createdAt } // reemplazo completo: sin antTypeId si ya no es gasto
     })
   }
   async removeTransaction(id: Id) {
