@@ -20,6 +20,16 @@ const emptyData = (): FinanceData => ({
   debtAdjustments: [],
 })
 
+/** Solo pruebas E2E (modo demo): `window.__failNext = 'addAllocations'` hace fallar esa operación una vez. */
+function failOnce(op: string) {
+  if (process.env.NEXT_PUBLIC_DEMO !== '1') return
+  const w = window as unknown as { __failNext?: string }
+  if (w.__failNext === op) {
+    w.__failNext = undefined
+    throw new Error(`fallo simulado: ${op}`)
+  }
+}
+
 export class LocalRepo implements FinanceRepo {
   constructor(private readonly storage: StorageLike = window.localStorage) {}
 
@@ -113,6 +123,7 @@ export class LocalRepo implements FinanceRepo {
     this.mutate((d) => void (d.transactions = d.transactions.filter((x) => x.id !== id)))
   }
   async addAllocations(a: New<Allocation>[]) {
+    failOnce('addAllocations')
     this.mutate((d) => void d.allocations.push(...a.map((x) => ({ ...x, id: crypto.randomUUID() }))))
   }
   async addDebtAdjustment(a: New<DebtAdjustment>) {

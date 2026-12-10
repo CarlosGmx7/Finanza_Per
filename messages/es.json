@@ -117,7 +117,8 @@
     "invalid": "Revisa los montos: alguno supera lo permitido.",
     "confirm": "Confirmar",
     "saving": "Guardando...",
-    "error": "No pudimos guardar. Inténtalo de nuevo."
+    "error": "No pudimos guardar. Inténtalo de nuevo.",
+    "partial": "Una parte ya quedó guardada; al reintentar se termina el resto."
   },
   "moveMoney": {
     "title": "Mover plata",

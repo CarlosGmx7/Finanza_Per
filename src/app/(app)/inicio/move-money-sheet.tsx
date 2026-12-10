@@ -30,9 +30,9 @@ export function MoveMoneySheet({ fromCategoryId, onClose }: { fromCategoryId: st
   const max = Math.max(from === POOL ? budget.porAsignar : (lineById.get(from)?.remaining ?? 0), 0)
   const canMove = !!to && to !== from && amount > 0 && amount <= max && !save.isPending
 
-  const options = [
+  const options = (list: typeof categories) => [
     <option key={POOL} value={POOL}>{t('toAllocate')}</option>,
-    ...categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>),
+    ...list.map((c) => <option key={c.id} value={c.id}>{c.name}</option>),
   ]
 
   const submit = async () => {
@@ -59,13 +59,13 @@ export function MoveMoneySheet({ fromCategoryId, onClose }: { fromCategoryId: st
       <div className="flex flex-col gap-3">
         <label className="flex flex-col gap-1 text-xs text-muted">
           {t('from')}
-          <select aria-label={t('from')} value={from} onChange={(e) => setFrom(e.target.value)} className={select}>{options}</select>
+          <select aria-label={t('from')} value={from} onChange={(e) => setFrom(e.target.value)} className={select}>{options(categories)}</select>
         </label>
         <label className="flex flex-col gap-1 text-xs text-muted">
           {t('to')}
           <select aria-label={t('to')} value={to} onChange={(e) => setTo(e.target.value)} className={select}>
             <option value="" disabled />
-            {options}
+            {options(categories.filter((c) => !c.archived))}
           </select>
         </label>
         <div className="flex items-center justify-between gap-3">

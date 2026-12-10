@@ -2,7 +2,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { buildDistributionDraft } from '@/domain/distribute'
-import { debtBalance, installmentFor, remainingInstallments, simulateExtraPayment } from '@/domain/debts'
+import { debtBalance, simulateExtraPayment } from '@/domain/debts'
 import { CURRENCIES, formatMoney } from '@/domain/money'
 import { getPeriod, localToday, shiftPeriod } from '@/domain/period'
 import type { Money } from '@/domain/types'
@@ -70,6 +70,14 @@ function DistributeForm({ data, snapshot, income, onClose }: { data: FinanceData
   const [cushionOmitted, setCushionOmitted] = useState(false)
   const [cats, setCats] = useState<Record<string, Money>>({})
   const submitting = useRef(false)
+  // Pasos ya escritos: un reintento tras un fallo parcial solo hace lo que falta.
+  const doneRef = useRef({ abono: false, debt: false, allocations: false })
+  const planRef = useRef<{ amount: Money; installment: Money | null; mode: Mode } | null>(null)
+  const [done, setDone] = useState(doneRef.current)
+  const markDone = (step: 'abono' | 'debt' | 'allocations') => {
+    doneRef.current = { ...doneRef.current, [step]: true }
+    setDone(doneRef.current)
+  }
   const save = useFinanceMutation((repo, args: { run: (repo: FinanceRepo) => Promise<void> }) => args.run(repo))
 
   const fixedById = new Map(data.fixedPayments.map((f) => [f.id, f]))
@@ -81,14 +89,15 @@ function DistributeForm({ data, snapshot, income, onClose }: { data: FinanceData
 
   const fixedTotal = sum(Object.values(fixed))
   const catsTotal = sum(Object.values(cats))
-  const total = fixedTotal + debtValue + cushionValue + catsTotal
+  // Lo ya escrito está descontado en snapshot.porAsignar: no se cuenta dos veces.
+  const total = (done.allocations ? 0 : fixedTotal + cushionValue + catsTotal) + (done.abono ? 0 : debtValue)
   const counter = snapshot.porAsignar - total
   const invalid =
-    draft.fixed.some((f) => (fixed[f.fixedPaymentId] ?? 0) > (pendingById.get(f.fixedPaymentId) ?? 0)) ||
-    (!!debtEntry && debtValue > debtEntry.balance)
+    (!done.allocations && draft.fixed.some((f) => (fixed[f.fixedPaymentId] ?? 0) > (pendingById.get(f.fixedPaymentId) ?? 0))) ||
+    (!done.abono && !!debtEntry && debtValue > debtEntry.balance)
   const canConfirm = counter >= 0 && total > 0 && !invalid && !save.isPending
 
-  const sim = debtEntry && debtValue > 0 ? simulateExtraPayment(debtEntry.balance, debtEntry.debt.monthlyRate, debtEntry.debt.installment, debtValue) : null
+  const sim = !done.abono && debtEntry && debtValue > 0 ? simulateExtraPayment(debtEntry.balance, debtEntry.debt.monthlyRate, debtEntry.debt.installment, debtValue) : null
 
   const repeatLast = () => {
     let left = Math.max(snapshot.porAsignar - fixedTotal - debtValue - cushionValue, 0)
@@ -111,21 +120,31 @@ function DistributeForm({ data, snapshot, income, onClose }: { data: FinanceData
       ...(cushionValue > 0 ? [{ ...base, bucket: 'colchon' as const, bucketId: null, amount: cushionValue }] : []),
       ...categories.map((c) => ({ ...base, bucket: 'categoria' as const, bucketId: c.id, amount: cats[c.id] ?? 0 })),
     ].filter((a) => a.amount > 0)
+    if (debtEntry && debtValue > 0 && !planRef.current) {
+      planRef.current = { amount: debtValue, installment: mode === 'cuota' && sim ? sim.cuota.newInstallment : null, mode }
+    }
     try {
       await save.mutateAsync({
         run: async (repo) => {
-          if (allocations.length > 0) await repo.addAllocations(allocations)
-          if (debtEntry && debtValue > 0) {
-            const { debt, balance } = debtEntry
-            await repo.addTransaction({ kind: 'abono', date: today, amount: debtValue, debtId: debt.id, mode, note: null })
-            const newBalance = balance - debtValue
-            const remaining = remainingInstallments(balance, debt.monthlyRate, debt.installment)
-            if (mode === 'cuota' && newBalance > 0 && remaining !== null) {
-              const installment = Math.max(installmentFor(newBalance, debt.monthlyRate, remaining), Math.round(newBalance * debt.monthlyRate) + 1)
-              await repo.upsertDebt({ ...debt, installment })
-              const linked = data.fixedPayments.find((f) => f.debtId === debt.id)
-              if (linked) await repo.upsertFixedPayment({ ...linked, amount: installment })
+          const plan = planRef.current
+          if (debtEntry && plan) {
+            const { debt } = debtEntry
+            if (!doneRef.current.abono) {
+              await repo.addTransaction({ kind: 'abono', date: today, amount: plan.amount, debtId: debt.id, mode: plan.mode, note: null })
+              markDone('abono')
             }
+            if (!doneRef.current.debt) {
+              if (plan.installment !== null && plan.installment > 0) {
+                await repo.upsertDebt({ ...debt, installment: plan.installment })
+                const linked = data.fixedPayments.find((f) => f.debtId === debt.id)
+                if (linked) await repo.upsertFixedPayment({ ...linked, amount: plan.installment })
+              }
+              markDone('debt')
+            }
+          }
+          if (!doneRef.current.allocations) {
+            if (allocations.length > 0) await repo.addAllocations(allocations)
+            markDone('allocations')
           }
         },
       })
@@ -226,7 +245,12 @@ function DistributeForm({ data, snapshot, income, onClose }: { data: FinanceData
 
       {counter < 0 && <p role="alert" className="text-sm text-danger">{t('overflow')}</p>}
       {invalid && <p role="alert" className="text-sm text-danger">{t('invalid')}</p>}
-      {save.isError && <p role="alert" className="text-sm text-danger">{t('error')}</p>}
+      {save.isError && (
+        <p role="alert" className="text-sm text-danger">
+          {t('error')}
+          {(done.abono || done.debt || done.allocations) && ` ${t('partial')}`}
+        </p>
+      )}
       <button type="button" disabled={!canConfirm} onClick={confirm} className="min-h-11 rounded-xl bg-accent py-3 text-base font-semibold text-white disabled:opacity-40">
         {save.isPending ? t('saving') : t('confirm')}
       </button>

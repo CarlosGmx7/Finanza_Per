@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { debtBalance } from '../src/domain/debts'
 import { getPeriod, localToday, shiftPeriod } from '../src/domain/period'
 import { demoData, seedDemo } from './fixtures'
 
@@ -61,6 +62,32 @@ test('repartir un ingreso extra: fijos, abono sugerido y categoría', async ({ p
   const abono = saved.transactions.find((t: { kind: string }) => t.kind === 'abono')
   expect(abono).toMatchObject({ amount: 300000, debtId: 'debt-1', mode: 'plazo' })
   expect(saved.allocations.filter((a: { bucket: string }) => a.bucket === 'fijo')).toHaveLength(2)
+  expect(debtBalance(saved.debts[0], saved.transactions, saved.debtAdjustments, saved.fixedPayments)).toBe(9700000)
+})
+
+test('un fallo parcial se reintenta sin duplicar el abono ni los apartados', async ({ page }) => {
+  await seedWithDebt(page)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/inicio')
+  await registerExtraIncome(page)
+  const dialog = page.getByRole('dialog', { name: 'Repartir' })
+  await dialog.getByLabel('Asignar a Comida').fill('200000')
+  await expect(dialog.getByTestId('distribute-counter')).toHaveText(/\$\s?680\.000/)
+
+  await page.evaluate(() => ((window as unknown as { __failNext: string }).__failNext = 'addAllocations'))
+  const confirm = dialog.getByRole('button', { name: 'Confirmar' })
+  await confirm.click()
+  await expect(dialog.getByRole('alert')).toContainText('Una parte ya quedó guardada')
+  // el abono ya está descontado de Por asignar, pero el contador no lo cuenta dos veces
+  await expect(dialog.getByTestId('distribute-counter')).toHaveText(/\$\s?680\.000/)
+  await expect(confirm).toBeEnabled()
+
+  await confirm.click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const saved = await page.evaluate(() => JSON.parse(window.localStorage.getItem('finanza-demo')!))
+  expect(saved.transactions.filter((t: { kind: string }) => t.kind === 'abono')).toHaveLength(1)
+  expect(saved.allocations.filter((a: { bucket: string }) => a.bucket === 'fijo')).toHaveLength(2)
+  await expect(page.getByTestId('por-asignar')).toHaveText(/\$\s?680\.000/)
 })
 
 test('abono reduciendo cuota actualiza la cuota de la deuda y del pago fijo', async ({ page }) => {
@@ -91,7 +118,7 @@ test('Repetir lo del mes pasado recorta a lo disponible', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Repetir lo del mes pasado' }).click()
   await expect(dialog.getByLabel('Asignar a Comida')).toHaveValue('500000')
   await expect(dialog.getByLabel('Asignar a Ocio')).toHaveValue('130000')
-  await expect(dialog.getByTestId('distribute-counter')).toHaveText(/\$\s?0/)
+  await expect(dialog.getByTestId('distribute-counter')).toHaveText(/Por asignar: \$\s?0$/)
   await expect(dialog.getByRole('button', { name: 'Confirmar' })).toBeEnabled()
 })
 
