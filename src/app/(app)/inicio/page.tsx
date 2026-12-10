@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { ChevronLeft, ChevronRight, Settings } from 'lucide-react'
+import { Settings } from 'lucide-react'
 import { getPeriod, localToday, shiftPeriod } from '@/domain/period'
 import type { ISODate } from '@/domain/types'
 import { useBudget, useFinanceData } from '@/data/use-finance'
@@ -11,14 +11,9 @@ import { Card } from '@/ui/components/Card'
 import { ProgressBar } from '@/ui/components/ProgressBar'
 import { MoneyText } from '@/ui/components/MoneyText'
 import { CategoryChip } from '@/ui/components/CategoryChip'
+import { MonthSelector } from '@/ui/components/MonthSelector'
 import { useDistribute } from '../distribute-context'
 import { MoveMoneySheet } from './move-money-sheet'
-
-function monthLabel(start: ISODate, lang: string): string {
-  const [y, m] = start.split('-').map(Number)
-  const month = new Intl.DateTimeFormat(lang, { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, 1))).replace('.', '')
-  return `${month.charAt(0).toUpperCase()}${month.slice(1)} ${y}`
-}
 
 function dayLabel(date: ISODate, lang: string): string {
   const [y, m, d] = date.split('-').map(Number)
@@ -56,15 +51,7 @@ export default function InicioPage() {
       <header className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">{t('greeting', { name: displayName })}</h1>
         <div className="flex items-center gap-1">
-          <button type="button" aria-label={t('prevMonth')} onClick={() => setOffset((o) => o - 1)} className="rounded-full p-2 text-muted">
-            <ChevronLeft size={20} aria-hidden="true" />
-          </button>
-          <span data-testid="month-label" className="min-w-20 text-center text-sm font-medium">
-            {monthLabel(budget.period.start, lang)}
-          </span>
-          <button type="button" aria-label={t('nextMonth')} onClick={() => setOffset((o) => o + 1)} className="rounded-full p-2 text-muted">
-            <ChevronRight size={20} aria-hidden="true" />
-          </button>
+          <MonthSelector start={budget.period.start} onShift={(d) => setOffset((o) => o + d)} />
           <Link href="/ajustes" aria-label={t('settings')} className="ml-1 rounded-full p-2 text-muted md:hidden">
             <Settings size={20} aria-hidden="true" />
           </Link>
