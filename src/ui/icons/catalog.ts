@@ -178,7 +178,7 @@ const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,
 
 export function searchIcons(q: string): IconEntry[] {
   const n = norm(q)
-  if (!n) return ICONS
+  if (!n) return [...ICONS]
   return ICONS.filter(
     (i) => norm(i.name).includes(n) || norm(i.group).includes(n) || i.keywords.some((k) => k.includes(n)),
   )

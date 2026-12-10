@@ -2,7 +2,7 @@ export interface CategoryColor { id: string; light: string; dark: string }
 
 // 12 colores de categoría. `light` se guarda en Category.color; la UI usa `dark` en modo oscuro.
 export const CATEGORY_COLORS: CategoryColor[] = [
-  { id: 'esmeralda', light: '#16A34A', dark: '#4ADE80' },
+  { id: 'verde', light: '#16A34A', dark: '#4ADE80' },
   { id: 'azul', light: '#2563EB', dark: '#3B82F6' },
   { id: 'violeta', light: '#7C3AED', dark: '#A78BFA' },
   { id: 'rosa', light: '#DB2777', dark: '#F472B6' },

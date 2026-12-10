@@ -26,7 +26,11 @@ export class LocalRepo implements FinanceRepo {
   private read(): FinanceData {
     const raw = this.storage.getItem(KEY)
     if (!raw) return emptyData()
-    return { ...emptyData(), ...(JSON.parse(raw) as Partial<FinanceData>) }
+    try {
+      return { ...emptyData(), ...(JSON.parse(raw) as Partial<FinanceData>) }
+    } catch {
+      return emptyData()
+    }
   }
   private write(d: FinanceData) {
     this.storage.setItem(KEY, JSON.stringify(d))
@@ -86,6 +90,8 @@ export class LocalRepo implements FinanceRepo {
   }
   async removeDebt(id: Id) {
     this.mutate((d) => {
+      if (d.fixedPayments.some((f) => f.debtId === id) || d.transactions.some((t) => t.kind === 'abono' && t.debtId === id))
+        throw new Error('deuda_en_uso')
       d.debts = d.debts.filter((x) => x.id !== id)
       d.debtAdjustments = d.debtAdjustments.filter((x) => x.debtId !== id)
     })

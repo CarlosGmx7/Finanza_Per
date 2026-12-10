@@ -168,13 +168,15 @@ export class SupabaseRepo implements FinanceRepo {
     await this.ok(this.db.from('debt_adjustments').insert(adjTo(a)))
   }
   async seedDefaults() {
-    const [{ count: cats }, { count: types }] = await Promise.all([
+    const [c, t] = await Promise.all([
       this.db.from('categories').select('id', { count: 'exact', head: true }),
       this.db.from('income_types').select('id', { count: 'exact', head: true }),
     ])
-    if (!cats)
+    if (c.error) throw new Error(c.error.message)
+    if (t.error) throw new Error(t.error.message)
+    if (c.count === 0)
       await this.ok(this.db.from('categories').insert(DEFAULT_CATEGORIES.map((c, i) => ({ name: c.name, icon: c.icon, color: c.color, sort_order: i }))))
-    if (!types) await this.ok(this.db.from('income_types').insert(DEFAULT_INCOME_TYPES.map((t) => ({ name: t.name, is_extra: t.isExtra }))))
+    if (t.count === 0) await this.ok(this.db.from('income_types').insert(DEFAULT_INCOME_TYPES.map((t) => ({ name: t.name, is_extra: t.isExtra }))))
   }
   /** Borra las filas del usuario en orden de dependencia y cierra sesión. El usuario de auth no se borra (requiere service role). */
   async deleteAccount() {

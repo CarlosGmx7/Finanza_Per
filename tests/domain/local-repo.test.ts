@@ -127,4 +127,17 @@ describe('LocalRepo', () => {
     d.categories.length = 0
     expect((await repo.loadAll()).categories).toHaveLength(10)
   })
+  it('removeDebt falla si hay pagos fijos o abonos que la usan', async () => {
+    const cat = await repo.upsertCategory({ name: 'X', icon: 'Bus', color: '#000000', sortOrder: 0, archived: false })
+    const d = await repo.upsertDebt({ name: 'D', lender: null, monthlyRate: 0.02, installment: 100, paymentDay: 5, startDate: '2026-01-01', startingBalance: 1000 })
+    await repo.upsertFixedPayment({ name: 'Cuota', amount: 100, dayOfMonth: 5, categoryId: cat.id, debtId: d.id, active: true })
+    await expect(repo.removeDebt(d.id)).rejects.toThrow('deuda_en_uso')
+    const d2 = await repo.upsertDebt({ name: 'E', lender: null, monthlyRate: 0, installment: 0, paymentDay: 5, startDate: '2026-01-01', startingBalance: 10 })
+    await repo.addTransaction({ kind: 'abono', date: '2026-02-01', amount: 5, debtId: d2.id, mode: 'plazo', note: null })
+    await expect(repo.removeDebt(d2.id)).rejects.toThrow('deuda_en_uso')
+  })
+  it('JSON corrupto cae a datos vacíos', async () => {
+    storage.setItem('finanza-demo', '{no es json')
+    expect((await repo.loadAll()).categories).toEqual([])
+  })
 })
