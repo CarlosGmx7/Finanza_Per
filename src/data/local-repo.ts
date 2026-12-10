@@ -60,6 +60,7 @@ export class LocalRepo implements FinanceRepo {
   }
 
   async loadAll() {
+    failOnce('loadAll')
     return this.read()
   }
   async exportAll() {
@@ -109,7 +110,7 @@ export class LocalRepo implements FinanceRepo {
   async addTransaction(t: New<Transaction>) {
     failOnce('addTransaction')
     return this.mutate((d) => {
-      const saved = { ...t, id: crypto.randomUUID() } as Transaction
+      const saved = { ...t, id: crypto.randomUUID(), createdAt: new Date().toISOString() } as Transaction
       d.transactions.push(saved)
       return saved
     })
@@ -117,7 +118,7 @@ export class LocalRepo implements FinanceRepo {
   async updateTransaction(t: Transaction) {
     this.mutate((d) => {
       const i = d.transactions.findIndex((x) => x.id === t.id)
-      if (i >= 0) d.transactions[i] = t
+      if (i >= 0) d.transactions[i] = { ...t, createdAt: d.transactions[i].createdAt }
     })
   }
   async removeTransaction(id: Id) {
@@ -128,7 +129,7 @@ export class LocalRepo implements FinanceRepo {
     this.mutate((d) => void d.allocations.push(...a.map((x) => ({ ...x, id: crypto.randomUUID() }))))
   }
   async addDebtAdjustment(a: New<DebtAdjustment>) {
-    this.mutate((d) => void d.debtAdjustments.push({ ...a, id: crypto.randomUUID() }))
+    this.mutate((d) => void d.debtAdjustments.push({ ...a, id: crypto.randomUUID(), createdAt: new Date().toISOString() }))
   }
   async seedDefaults() {
     this.mutate((d) => {

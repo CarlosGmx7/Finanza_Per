@@ -7,7 +7,10 @@ export async function middleware(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   // Modo demo: la app es solo cliente, no hay sesión que revisar.
-  if (process.env.NEXT_PUBLIC_DEMO === '1' || !url || !key) return NextResponse.next({ request })
+  if (process.env.NEXT_PUBLIC_DEMO === '1') return NextResponse.next({ request })
+  // Sin variables de Supabase no hay sesión que revisar: en producción la app muestra el error de configuración
+  // (getRepo no cae a localStorage) y en desarrollo usa LocalRepo.
+  if (!url || !key) return NextResponse.next({ request })
 
   let response = NextResponse.next({ request })
   const supabase = createServerClient(url, key, {

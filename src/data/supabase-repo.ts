@@ -2,6 +2,7 @@ import { createBrowserClient } from '@supabase/ssr'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Allocation, Category, Debt, DebtAdjustment, FixedPayment, Id, IncomeType, Profile, Transaction } from '@/domain/types'
 import { DEFAULT_CATEGORIES, DEFAULT_INCOME_TYPES, DEFAULT_PROFILE } from './defaults'
+import { fetchAllPages } from './paginate'
 import type { FinanceData, FinanceRepo, New } from './repo'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -39,8 +40,9 @@ const debtTo = (d: Partial<Debt>): Row => ({
   id: d.id, name: d.name, lender: d.lender, monthly_rate: d.monthlyRate, installment: d.installment,
   payment_day: d.paymentDay, start_date: d.startDate, starting_balance: d.startingBalance,
 })
+const isoAt = (v: unknown): string | undefined => (v ? new Date(v as string).toISOString() : undefined)
 const txFrom = (r: Row): Transaction => {
-  const base = { id: r.id, date: r.date, amount: Number(r.amount), note: r.note }
+  const base = { id: r.id, date: r.date, amount: Number(r.amount), note: r.note, createdAt: isoAt(r.created_at) }
   switch (r.kind) {
     case 'ingreso': return { ...base, kind: 'ingreso', incomeTypeId: r.income_type_id }
     case 'gasto': return { ...base, kind: 'gasto', categoryId: r.category_id }
@@ -60,7 +62,7 @@ const txTo = (t: New<Transaction> & { id?: Id }): Row => {
 }
 const allocFrom = (r: Row): Allocation => ({ id: r.id, date: r.date, periodStart: r.period_start, bucket: r.bucket, bucketId: r.bucket_id, amount: Number(r.amount) })
 const allocTo = (a: New<Allocation>): Row => ({ date: a.date, period_start: a.periodStart, bucket: a.bucket, bucket_id: a.bucketId, amount: a.amount })
-const adjFrom = (r: Row): DebtAdjustment => ({ id: r.id, debtId: r.debt_id, date: r.date, balance: Number(r.balance) })
+const adjFrom = (r: Row): DebtAdjustment => ({ id: r.id, debtId: r.debt_id, date: r.date, balance: Number(r.balance), createdAt: isoAt(r.created_at) })
 const adjTo = (a: New<DebtAdjustment>): Row => ({ debt_id: a.debtId, date: a.date, balance: a.balance })
 
 const clean = (r: Row): Row => Object.fromEntries(Object.entries(r).filter(([, v]) => v !== undefined))
@@ -77,8 +79,11 @@ export class SupabaseRepo implements FinanceRepo {
     if (error) throw new Error(error.message)
     return data as T
   }
-  private async list(table: string, order = 'created_at'): Promise<Row[]> {
-    return this.ok(this.db.from(table).select('*').order(order, { ascending: true }))
+  /** Todas las filas, por páginas (PostgREST corta en 1000) con orden estable: `order` y luego `id`. */
+  private list(table: string, order = 'created_at'): Promise<Row[]> {
+    return fetchAllPages<Row>((from, to) =>
+      this.db.from(table).select('*').order(order, { ascending: true }).order('id', { ascending: true }).range(from, to),
+    )
   }
   private async save<T>(table: string, row: Row, from: (r: Row) => T): Promise<T> {
     const { id, ...rest } = clean(row)

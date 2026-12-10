@@ -7,6 +7,9 @@ const color = (id: string) => {
   return c.light
 }
 
+/** Ícono de la categoría "Otros" sembrada: identifica la categoría de respaldo aunque el usuario la renombre. */
+export const OTHER_CATEGORY_ICON = 'Tag'
+
 export const DEFAULT_CATEGORIES: { name: string; icon: string; color: string }[] = [
   { name: 'Comida', icon: 'Utensils', color: color('naranja') },
   { name: 'Mercado', icon: 'ShoppingCart', color: color('verde') },
@@ -17,7 +20,7 @@ export const DEFAULT_CATEGORIES: { name: string; icon: string; color: string }[]
   { name: 'Ocio', icon: 'Clapperboard', color: color('violeta') },
   { name: 'Ropa', icon: 'Shirt', color: color('rosa') },
   { name: 'Educación', icon: 'GraduationCap', color: color('indigo') },
-  { name: 'Otros', icon: 'Tag', color: color('pizarra') },
+  { name: 'Otros', icon: OTHER_CATEGORY_ICON, color: color('pizarra') },
 ]
 
 export const DEFAULT_INCOME_TYPES: { name: string; isExtra: boolean }[] = [

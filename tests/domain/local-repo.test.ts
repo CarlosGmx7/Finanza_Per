@@ -141,3 +141,16 @@ describe('LocalRepo', () => {
     expect((await repo.loadAll()).categories).toEqual([])
   })
 })
+
+describe('LocalRepo createdAt', () => {
+  it('sella createdAt en movimientos y ajustes y lo conserva al editar', async () => {
+    const tx = await repo.addTransaction({ kind: 'saldo_inicial', date: '2026-12-01', amount: 100, note: null })
+    expect(tx.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}T/)
+    await repo.updateTransaction({ ...tx, amount: 200, createdAt: undefined })
+    const d = await repo.loadAll()
+    expect(d.transactions[0]).toMatchObject({ amount: 200, createdAt: tx.createdAt })
+    await repo.addDebtAdjustment({ debtId: 'd1', date: '2026-12-01', balance: 5 })
+    expect((await repo.loadAll()).debtAdjustments[0].createdAt).toMatch(/^\d{4}-\d{2}-\d{2}T/)
+  })
+})
+

@@ -1,11 +1,13 @@
 import type { Debt, FixedPayment, ISODate, Money } from '@/domain/types'
 import type { FinanceRepo } from './repo'
 
-export interface AbonoPlan { amount: Money; installment: Money | null; mode: 'plazo' | 'cuota' }
-export type AbonoStep = 'abono' | 'debt'
+/** `closes`: el abono deja la deuda en 0 (se calcula con el saldo de antes de escribirlo y se congela con el plan). */
+export interface AbonoPlan { amount: Money; installment: Money | null; mode: 'plazo' | 'cuota'; closes?: boolean }
+export type AbonoStep = 'abono' | 'debt' | 'close'
 
 /**
- * Escribe un abono y, en modo 'cuota', la nueva cuota de la deuda y de su pago fijo ligado.
+ * Escribe un abono; en modo 'cuota', la nueva cuota de la deuda y de su pago fijo ligado; y si la deuda queda saldada,
+ * desactiva ese pago fijo para que Repartir deje de apartarlo.
  * `isDone`/`markDone` hacen el reintento seguro: tras un fallo parcial solo se repite lo que falta.
  */
 export async function writeAbono(
@@ -23,5 +25,9 @@ export async function writeAbono(
       if (linked) await repo.upsertFixedPayment({ ...linked, amount: plan.installment })
     }
     markDone('debt')
+  }
+  if (!isDone('close')) {
+    if (plan.closes && linked?.active) await repo.removeFixedPayment(linked.id)
+    markDone('close')
   }
 }

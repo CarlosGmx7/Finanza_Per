@@ -37,12 +37,22 @@ export interface FinanceRepo {
 
 let singleton: FinanceRepo | undefined
 
-/** LocalRepo si NEXT_PUBLIC_DEMO=1 o faltan las variables de Supabase; si no, SupabaseRepo. */
+/** Mensaje del error que lanza `getRepo` cuando faltan las variables de Supabase en producción. */
+export const REPO_CONFIG_ERROR = 'config_supabase_faltante'
+export const isRepoConfigError = (e: unknown) => e instanceof Error && e.message === REPO_CONFIG_ERROR
+
+/**
+ * LocalRepo con NEXT_PUBLIC_DEMO=1; SupabaseRepo si están sus variables. En desarrollo, sin variables se usa LocalRepo;
+ * en producción eso sería guardar datos reales en el navegador sin avisar, así que falla con REPO_CONFIG_ERROR.
+ */
 export function getRepo(): FinanceRepo {
   if (!singleton) {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-    singleton = process.env.NEXT_PUBLIC_DEMO === '1' || !url || !key ? new LocalRepo() : new SupabaseRepo(url, key)
+    if (process.env.NEXT_PUBLIC_DEMO === '1') singleton = new LocalRepo()
+    else if (url && key) singleton = new SupabaseRepo(url, key)
+    else if (process.env.NODE_ENV !== 'production') singleton = new LocalRepo()
+    else throw new Error(REPO_CONFIG_ERROR)
   }
   return singleton
 }

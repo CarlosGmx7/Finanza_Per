@@ -124,7 +124,7 @@ describe('checks', () => {
       expect(await fails(pf, [fp.rows[0].id, 80, 50])).toMatch(/violates check/)
       expect(await fails(pf, [fp.rows[0].id, -1, 50])).toMatch(/violates check/)
       await db.query(pf, [fp.rows[0].id, 30, 70])
-      expect(await fails("insert into profiles(user_id, currency) values (gen_random_uuid(), 'XXX')")).toMatch(/violates|row-level/)
+      expect(await fails("update profiles set currency = 'XXX'")).toMatch(/profiles_currency_check/)
       expect(await fails("update profiles set accent = 'red'")).toMatch(/accent/)
       // valid cases still work
       await db.query("insert into transactions(kind, date, amount) values ('saldo_inicial','2026-01-01',500)")
