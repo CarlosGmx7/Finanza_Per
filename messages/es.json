@@ -256,5 +256,16 @@
     "deleteAsk": "¿Eliminar esta deuda?",
     "deleteConfirm": "Sí, eliminar",
     "inUse": "Esta deuda tiene pagos o movimientos; desactiva su pago fijo en lugar de borrarla."
+  },
+  "summary": {
+    "title": "Resumen",
+    "chartTitle": "Últimos 6 meses",
+    "chartLabel": "Entró y salió por mes, últimos 6 meses",
+    "income": "Entró",
+    "outflow": "Salió",
+    "monthAria": "{month}: entró {income}, salió {outflow}",
+    "topTitle": "En qué se fue más",
+    "topEmpty": "No hubo gastos en este mes.",
+    "uncategorized": "Sin categoría"
   }
 }
