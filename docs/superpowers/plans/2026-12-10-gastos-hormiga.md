@@ -31,6 +31,28 @@
 
 ---
 
+### Task 0: Cambio del día de inicio de mes atómico (arrastre de la revisión final)
+
+Contexto: la revisión final encontró que la normalización sin estado `normalizePeriodStart` deja huérfano el periodo actual en ~26% de los casos (p. ej. cambiar 1→15 el 10 de diciembre) y no es inyectiva (1→16 manda enero y febrero al mismo periodo). Decisión: reescribir las llaves de periodo en el momento del cambio, en una sola transacción.
+
+**Files:**
+- Create: `supabase/migrations/20261210120000_change_month_start_day.sql`
+- Modify: `src/domain/period.ts`, `src/domain/budget.ts`, `src/app/(app)/repartir/distribute-sheet.tsx`, `src/data/repo.ts`, `src/data/supabase-repo.ts`, `src/data/local-repo.ts`, `src/app/(app)/ajustes/personalization-sections.tsx`, `src/app/(app)/onboarding-guard.tsx`
+- Test: `tests/domain/period.test.ts`, `tests/domain/local-repo.test.ts`, `tests/db/rls.test.ts`, e2e de Ajustes/Repartir
+
+**Interfaces:**
+- Produces:
+  - `remapPeriodStart(start: ISODate, oldDay: number, newDay: number, today: ISODate): ISODate` en `period.ts`: `k` = meses entre `getPeriod(today, oldDay).start` y `start` (por año/mes); resultado = `shiftPeriod(getPeriod(today, newDay), newDay, k).start`. Periodo actual → periodo actual; monótona e inyectiva.
+  - `FinanceRepo.changeMonthStartDay(newDay: number, today: ISODate): Promise<void>`: actualiza `profiles.month_start_day` y reescribe `allocations.period_start` y `transactions.period_start` (`pago_fijo`) del usuario con `remapPeriodStart`, todo o nada. Supabase: función SQL `public.change_month_start_day(new_day int, today date)` `security invoker` (RLS aplica), en plpgsql con la misma regla, llamada por `rpc`; no-op si el día no cambia. LocalRepo: dentro de un solo `mutate`.
+  - Se elimina `normalizePeriodStart` y su uso en `budget.ts` y `distribute-sheet.tsx` (las llaves vuelven a compararse directo).
+
+- [ ] **Step 1: Pruebas que fallan:** unit `remapPeriodStart` — 1→15 con hoy 2026-12-10: `2026-12-01`→`2026-11-15`, `2026-11-01`→`2026-10-15`; 1→16 con hoy 2026-02-20: enero y febrero van a periodos distintos; fuerza bruta 1..28×1..28 sobre 48 meses: actual→actual, inyectiva, mismo día → identidad. LocalRepo: tras `changeMonthStartDay` el presupuesto del periodo actual conserva lo asignado por categoría y las reservas de fijos. DB: la función reescribe solo filas del usuario que llama y deja todo igual si falla a mitad (p. ej. día 29 → error del check y nada cambia).
+- [ ] **Step 2:** FAIL.
+- [ ] **Step 3:** Implementar; Ajustes usa `changeMonthStartDay` en vez de `saveProfile({ monthStartDay })`.
+- [ ] **Step 4: Menores del mismo arrastre:** (a) en Repartir, si el abono salda la deuda (`plan.closes`), no escribir la reserva `fijo` del pago fijo ligado y quitarla del contador; e2e. (b) `onboarding-guard.tsx`: no mostrar la pantalla de error antes de redirigir a `/login` (calcular "verificando sesión" de forma síncrona).
+- [ ] **Step 5:** `pnpm lint && pnpm exec tsc --noEmit && pnpm test && pnpm test:db && pnpm build && pnpm e2e --trace off` → PASS.
+- [ ] **Step 6:** Commit `fix: cambio de día de inicio de mes atómico`.
+
 ### Task 1: Datos de tipos hormiga
 
 **Files:**
