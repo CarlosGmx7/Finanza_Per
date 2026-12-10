@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest'
+import { CATEGORY_COLORS, contrastRatio } from '@/ui/icons/palette'
+
+const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
+const dist = (a: string, b: string) => {
+  const [x, y] = [rgb(a), rgb(b)]
+  return Math.sqrt(x.reduce((s, v, i) => s + (v - y[i]) ** 2, 0))
+}
+
+describe('CATEGORY_COLORS', () => {
+  it('tiene 12 colores con ids únicos', () => {
+    expect(CATEGORY_COLORS).toHaveLength(12)
+    expect(new Set(CATEGORY_COLORS.map((c) => c.id)).size).toBe(12)
+  })
+  it('light contrasta >= 3 con blanco', () => {
+    for (const c of CATEGORY_COLORS) expect(contrastRatio(c.light, '#FFFFFF'), c.id).toBeGreaterThanOrEqual(3)
+  })
+  it('dark contrasta >= 3 con la tarjeta oscura', () => {
+    for (const c of CATEGORY_COLORS) expect(contrastRatio(c.dark, '#222326'), c.id).toBeGreaterThanOrEqual(3)
+  })
+  it('ningún par es casi igual', () => {
+    for (const key of ['light', 'dark'] as const)
+      for (let i = 0; i < 12; i++)
+        for (let j = i + 1; j < 12; j++)
+          expect(dist(CATEGORY_COLORS[i][key], CATEGORY_COLORS[j][key]), `${key} ${i}-${j}`).toBeGreaterThan(40)
+  })
+  it('contrastRatio blanco/negro es 21', () => {
+    expect(contrastRatio('#FFFFFF', '#000000')).toBeCloseTo(21, 5)
+  })
+})

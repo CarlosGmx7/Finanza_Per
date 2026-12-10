@@ -1,0 +1,125 @@
+import type { Allocation, Category, Debt, DebtAdjustment, FixedPayment, Id, IncomeType, Profile, Transaction } from '@/domain/types'
+import { DEFAULT_CATEGORIES, DEFAULT_INCOME_TYPES, DEFAULT_PROFILE } from './defaults'
+import type { FinanceData, FinanceRepo, New } from './repo'
+
+export interface StorageLike {
+  getItem(key: string): string | null
+  setItem(key: string, value: string): void
+  removeItem(key: string): void
+}
+
+const KEY = 'finanza-demo'
+const emptyData = (): FinanceData => ({
+  profile: { ...DEFAULT_PROFILE },
+  categories: [],
+  incomeTypes: [],
+  fixedPayments: [],
+  debts: [],
+  transactions: [],
+  allocations: [],
+  debtAdjustments: [],
+})
+
+export class LocalRepo implements FinanceRepo {
+  constructor(private readonly storage: StorageLike = window.localStorage) {}
+
+  private read(): FinanceData {
+    const raw = this.storage.getItem(KEY)
+    if (!raw) return emptyData()
+    return { ...emptyData(), ...(JSON.parse(raw) as Partial<FinanceData>) }
+  }
+  private write(d: FinanceData) {
+    this.storage.setItem(KEY, JSON.stringify(d))
+  }
+  private mutate<R>(fn: (d: FinanceData) => R): R {
+    const d = this.read()
+    const r = fn(d)
+    this.write(d)
+    return r
+  }
+  private upsert<T extends { id: Id }>(list: T[], item: Omit<T, 'id'> & { id?: Id }): T {
+    const saved = { ...item, id: item.id ?? crypto.randomUUID() } as T
+    const i = list.findIndex((x) => x.id === saved.id)
+    if (i >= 0) list[i] = saved
+    else list.push(saved)
+    return saved
+  }
+
+  async loadAll() {
+    return this.read()
+  }
+  async exportAll() {
+    return this.read()
+  }
+  async saveProfile(patch: Partial<Profile>) {
+    this.mutate((d) => void (d.profile = { ...d.profile, ...patch }))
+  }
+  async upsertCategory(c: New<Category> & { id?: Id }) {
+    return this.mutate((d) => this.upsert(d.categories, c))
+  }
+  async removeCategory(id: Id) {
+    this.mutate((d) => {
+      const used =
+        d.transactions.some((t) => t.kind === 'gasto' && t.categoryId === id) ||
+        d.allocations.some((a) => a.bucket === 'categoria' && a.bucketId === id) ||
+        d.fixedPayments.some((f) => f.categoryId === id)
+      if (used) {
+        const c = d.categories.find((x) => x.id === id)
+        if (c) c.archived = true
+      } else d.categories = d.categories.filter((x) => x.id !== id)
+    })
+  }
+  async upsertIncomeType(t: New<IncomeType> & { id?: Id }) {
+    return this.mutate((d) => this.upsert(d.incomeTypes, t))
+  }
+  async upsertFixedPayment(f: New<FixedPayment> & { id?: Id }) {
+    return this.mutate((d) => this.upsert(d.fixedPayments, f))
+  }
+  async removeFixedPayment(id: Id) {
+    this.mutate((d) => {
+      const f = d.fixedPayments.find((x) => x.id === id)
+      if (f) f.active = false
+    })
+  }
+  async upsertDebt(x: New<Debt> & { id?: Id }) {
+    return this.mutate((d) => this.upsert(d.debts, x))
+  }
+  async removeDebt(id: Id) {
+    this.mutate((d) => {
+      d.debts = d.debts.filter((x) => x.id !== id)
+      d.debtAdjustments = d.debtAdjustments.filter((x) => x.debtId !== id)
+    })
+  }
+  async addTransaction(t: New<Transaction>) {
+    return this.mutate((d) => {
+      const saved = { ...t, id: crypto.randomUUID() } as Transaction
+      d.transactions.push(saved)
+      return saved
+    })
+  }
+  async updateTransaction(t: Transaction) {
+    this.mutate((d) => {
+      const i = d.transactions.findIndex((x) => x.id === t.id)
+      if (i >= 0) d.transactions[i] = t
+    })
+  }
+  async removeTransaction(id: Id) {
+    this.mutate((d) => void (d.transactions = d.transactions.filter((x) => x.id !== id)))
+  }
+  async addAllocations(a: New<Allocation>[]) {
+    this.mutate((d) => void d.allocations.push(...a.map((x) => ({ ...x, id: crypto.randomUUID() }))))
+  }
+  async addDebtAdjustment(a: New<DebtAdjustment>) {
+    this.mutate((d) => void d.debtAdjustments.push({ ...a, id: crypto.randomUUID() }))
+  }
+  async seedDefaults() {
+    this.mutate((d) => {
+      if (d.categories.length === 0)
+        d.categories = DEFAULT_CATEGORIES.map((c, i) => ({ ...c, id: crypto.randomUUID(), sortOrder: i, archived: false }))
+      if (d.incomeTypes.length === 0) d.incomeTypes = DEFAULT_INCOME_TYPES.map((t) => ({ ...t, id: crypto.randomUUID() }))
+    })
+  }
+  async deleteAccount() {
+    this.storage.removeItem(KEY)
+  }
+}
