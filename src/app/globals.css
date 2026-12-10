@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+:root,
+:root[data-theme='light'] {
+  --bg: #faf8f5;
+  --card: #ffffff;
+  --text: #1f2024;
+  --muted: #6b6f76;
+  --border: #ece8e2;
+  --accent: #10b981;
+  --warn: #d97706;
+  --danger: #dc2626;
+  --radius-card: 16px;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px rgb(0 0 0 / 0.04);
+}
+
+:root[data-theme='dark'] {
+  --bg: #17181a;
+  --card: #222326;
+  --text: #f2f2f3;
+  --muted: #9a9da3;
+  --border: #2e3033;
+  --warn: #f59e0b;
+  --danger: #f87171;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+}
+
+/* Antes de hidratar, "system" sigue la preferencia del sistema */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bg: #17181a;
+    --card: #222326;
+    --text: #f2f2f3;
+    --muted: #9a9da3;
+    --border: #2e3033;
+    --warn: #f59e0b;
+    --danger: #f87171;
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+
+.num,
+[data-num] {
+  font-variant-numeric: tabular-nums;
+}
