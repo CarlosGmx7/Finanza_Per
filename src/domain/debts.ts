@@ -105,3 +105,10 @@ export function suggestExtraPayment(
   const amount = Math.min(Math.round(income * pct), best.balance)
   return amount > 0 ? { debtId: best.debt.id, amount } : null
 }
+
+/** Reajusta interés y capital de un pago fijo editado: respeta `interest + principal <= amount`. Sin deuda ligada, ambos en 0. */
+export function rebalanceFixedPayment(tx: Extract<Transaction, { kind: 'pago_fijo' }>, amount: Money, linkedToDebt: boolean): Extract<Transaction, { kind: 'pago_fijo' }> {
+  if (!linkedToDebt) return { ...tx, amount, interest: 0, principal: 0 }
+  const interest = Math.min(tx.interest, amount)
+  return { ...tx, amount, interest, principal: amount - interest }
+}

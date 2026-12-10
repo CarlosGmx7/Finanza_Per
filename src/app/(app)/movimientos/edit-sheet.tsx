@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { CURRENCIES } from '@/domain/money'
+import { rebalanceFixedPayment } from '@/domain/debts'
 import type { Transaction } from '@/domain/types'
 import { useFinanceData, useFinanceMutation } from '@/data/use-finance'
 import { AmountInput } from '@/ui/components/AmountInput'
@@ -43,7 +44,7 @@ export function EditSheet({ tx, onClose }: { tx: Transaction; onClose: () => voi
     if (!canSave) return
     const noteValue = note.trim() || null
     const base = { ...tx, amount, date, note: hasNote ? noteValue : tx.note }
-    const next: Transaction = tx.kind === 'gasto' ? { ...base, kind: 'gasto', categoryId } as Transaction : tx.kind === 'ingreso' ? { ...base, kind: 'ingreso', incomeTypeId } as Transaction : (base as Transaction)
+    const next: Transaction = tx.kind === 'gasto' ? { ...base, kind: 'gasto', categoryId } as Transaction : tx.kind === 'ingreso' ? { ...base, kind: 'ingreso', incomeTypeId } as Transaction : tx.kind === 'pago_fijo' ? rebalanceFixedPayment({ ...tx, date, note: noteValue }, amount, !!data.fixedPayments.find((f) => f.id === tx.fixedPaymentId)?.debtId) : (base as Transaction)
     return run(() => update.mutateAsync(next))
   }
 
@@ -89,7 +90,7 @@ export function EditSheet({ tx, onClose }: { tx: Transaction; onClose: () => voi
           <div className="flex flex-col gap-2">
             <p className="text-sm font-medium">{t('deleteAsk')}</p>
             <div className="flex gap-2">
-              <button type="button" onClick={() => setConfirming(false)} className="min-h-11 flex-1 rounded-xl border border-border text-sm font-medium">{t('cancel')}</button>
+              <button type="button" onClick={() => { remove.reset(); update.reset(); setConfirming(false) }} className="min-h-11 flex-1 rounded-xl border border-border text-sm font-medium">{t('cancel')}</button>
               <button type="button" disabled={pending} onClick={() => run(() => remove.mutateAsync(tx.id))} className="min-h-11 flex-1 rounded-xl bg-danger text-sm font-semibold text-white disabled:opacity-40">
                 {remove.isPending ? t('deleting') : t('deleteConfirm')}
               </button>

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   toMonthlyRate, splitInstallment, debtBalance, remainingInstallments, installmentFor,
-  totalInterest, simulateExtraPayment, suggestExtraPayment,
+  totalInterest, simulateExtraPayment, suggestExtraPayment, rebalanceFixedPayment,
 } from '@/domain/debts'
 import type { Debt, DebtAdjustment, FixedPayment, Transaction } from '@/domain/types'
 
@@ -98,5 +98,21 @@ describe('debts', () => {
       expect(debtBalance(d, [pago('2026-02-05', 250000, 'fp1'), abono('2026-02-06', 5, 'x')], [], [fp('other')])).toBe(10000000)
       expect(debtBalance(d, [abono('2026-02-06', 20000000)], [], [])).toBe(0)
     })
+  })
+})
+
+describe('rebalanceFixedPayment', () => {
+  const base = { ...pago('2026-03-05', 250000), kind: 'pago_fijo' as const } as Extract<Transaction, { kind: 'pago_fijo' }>
+  it('baja el monto por debajo del interés: capital 0', () => {
+    const r = rebalanceFixedPayment(base, 150000, true)
+    expect([r.amount, r.interest, r.principal]).toEqual([150000, 150000, 0])
+  })
+  it('sube el monto: el extra va a capital', () => {
+    const r = rebalanceFixedPayment(base, 500000, true)
+    expect([r.interest, r.principal]).toEqual([200000, 300000])
+  })
+  it('sin deuda ligada: interés y capital en 0, periodStart intacto', () => {
+    const r = rebalanceFixedPayment(base, 100000, false)
+    expect([r.interest, r.principal, r.periodStart]).toEqual([0, 0, base.periodStart])
   })
 })
