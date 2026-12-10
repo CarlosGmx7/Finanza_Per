@@ -8,6 +8,7 @@ import { getPeriod, localToday, shiftPeriod } from '@/domain/period'
 import type { Money } from '@/domain/types'
 import { useBudget, useFinanceData, useFinanceMutation } from '@/data/use-finance'
 import type { FinanceData, FinanceRepo } from '@/data/repo'
+import { writeAbono } from '@/data/abono'
 import { AmountInput } from '@/ui/components/AmountInput'
 import { Sheet } from '@/ui/components/Sheet'
 import type { DistributeIncome } from '../distribute-context'
@@ -129,19 +130,14 @@ function DistributeForm({ data, snapshot, income, onClose }: { data: FinanceData
         run: async (repo) => {
           const plan = planRef.current
           if (debtEntry && plan) {
-            const { debt } = debtEntry
-            if (!doneRef.current.abono) {
-              await repo.addTransaction({ kind: 'abono', date: today, amount: plan.amount, debtId: debt.id, mode: plan.mode, note: null })
-              markDone('abono')
-            }
-            if (!doneRef.current.debt) {
-              if (plan.installment !== null && plan.installment > 0) {
-                await repo.upsertDebt({ ...debt, installment: plan.installment })
-                const linked = data.fixedPayments.find((f) => f.debtId === debt.id)
-                if (linked) await repo.upsertFixedPayment({ ...linked, amount: plan.installment })
-              }
-              markDone('debt')
-            }
+            await writeAbono(repo, {
+              debt: debtEntry.debt,
+              linked: data.fixedPayments.find((f) => f.debtId === debtEntry.debt.id),
+              plan,
+              date: today,
+              isDone: (s) => doneRef.current[s],
+              markDone,
+            })
           }
           if (!doneRef.current.allocations) {
             if (allocations.length > 0) await repo.addAllocations(allocations)
