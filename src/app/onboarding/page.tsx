@@ -50,9 +50,12 @@ export default function OnboardingPage() {
     setFailed(false)
     try {
       const repo = getRepo()
-      await repo.saveProfile({ displayName: name.trim(), currency, locale, monthStartDay, onboarded: true })
       await repo.seedDefaults()
-      if (amount > 0) await repo.addTransaction({ kind: 'saldo_inicial', date: localToday(), amount, note: null })
+      const current = await repo.loadAll()
+      const hasSaldo = current.transactions.some((tx) => tx.kind === 'saldo_inicial')
+      if (amount > 0 && !hasSaldo) await repo.addTransaction({ kind: 'saldo_inicial', date: localToday(), amount, note: null })
+      // Último: solo se marca como terminada cuando todo lo anterior quedó guardado.
+      await repo.saveProfile({ displayName: name.trim(), currency, locale, monthStartDay, onboarded: true })
       await qc.invalidateQueries({ queryKey: ['finance'] })
       router.replace('/inicio')
     } catch {

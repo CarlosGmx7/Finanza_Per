@@ -28,6 +28,7 @@ export function LoginForm({ initialError }: { initialError: Problem }) {
     if (!supabase) return
     setBusy(true)
     setProblem(null)
+    setSent(false)
     const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo() } })
     setBusy(false)
     if (error) setProblem(isClosedSignupError(error.message) ? 'closed' : 'generic')

@@ -21,5 +21,6 @@ test('la bienvenida lleva a Inicio con el saldo inicial', async ({ page }) => {
 
   await expect(page).toHaveURL(/\/inicio$/)
   await expect(page.getByText('Hola, Carlos')).toBeVisible()
+  await expect(page.getByText('Por asignar')).toBeVisible()
   await expect(page.getByText(/\$\s?250\.000/)).toBeVisible()
 })
