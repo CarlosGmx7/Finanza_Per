@@ -2,5 +2,51 @@
   "app": {
     "name": "Finanza",
     "tagline": "Tus finanzas personales, claras y tranquilas."
+  },
+  "login": {
+    "title": "Inicia sesión",
+    "subtitle": "Te enviamos un enlace a tu correo, sin contraseñas.",
+    "email": "Correo electrónico",
+    "emailPlaceholder": "tu@correo.com",
+    "sendLink": "Enviarme el enlace",
+    "sending": "Enviando...",
+    "sent": "Revisa tu correo: te enviamos un enlace para entrar.",
+    "or": "o",
+    "google": "Continuar con Google",
+    "closed": "Esta app aún es solo por invitación.",
+    "genericError": "No pudimos iniciar sesión. Inténtalo de nuevo."
+  },
+  "onboarding": {
+    "stepOf": "Paso {current} de {total}",
+    "back": "Atrás",
+    "next": "Continuar",
+    "step1": {
+      "title": "Bienvenido a Finanza",
+      "subtitle": "Cuéntanos lo básico para empezar.",
+      "name": "¿Cómo te llamas?",
+      "namePlaceholder": "Tu nombre",
+      "currency": "Moneda",
+      "monthStartDay": "Día en que empieza tu mes",
+      "monthStartHint": "Elige un día entre 1 y 28, por ejemplo el día que cobras."
+    },
+    "step2": {
+      "title": "¿Cuánta plata tienes hoy?",
+      "subtitle": "Suma lo que tienes en efectivo y cuentas. Puedes dejarlo en cero."
+    },
+    "step3": {
+      "title": "Todo listo",
+      "subtitle": "Ya dejamos tus categorías por defecto. Las puedes cambiar en Ajustes.",
+      "finish": "Entrar a mi plata",
+      "saving": "Guardando...",
+      "error": "No pudimos guardar tus datos. Inténtalo de nuevo."
+    }
+  },
+  "keypad": {
+    "delete": "Borrar"
+  },
+  "home": {
+    "greeting": "Hola, {name}",
+    "toAllocate": "Por asignar",
+    "loading": "Cargando..."
   }
 }
