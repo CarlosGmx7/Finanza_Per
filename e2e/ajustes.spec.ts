@@ -129,12 +129,13 @@ test('exportar descarga un JSON con categories', async ({ page }) => {
   expect(json.categories.length).toBeGreaterThan(0)
 })
 
-test('borrar cuenta pide escribir BORRAR', async ({ page }) => {
+test('borrar mis datos pide escribir BORRAR y avisa que el correo sigue autorizado', async ({ page }) => {
   await seedDemo(page)
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/ajustes')
-  await page.getByRole('button', { name: 'Borrar cuenta' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Borrar cuenta' })
+  await page.getByRole('button', { name: 'Borrar mis datos' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Borrar mis datos' })
+  await expect(dialog.getByText(/Tu correo sigue autorizado/)).toBeVisible()
   const confirm = dialog.getByRole('button', { name: 'Borrar todo' })
   await expect(confirm).toBeDisabled()
   await dialog.getByLabel('Escribe BORRAR para confirmar').fill('borrar')

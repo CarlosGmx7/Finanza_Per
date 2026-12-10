@@ -66,7 +66,7 @@ function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
     setFailed(false)
     try {
       await getRepo().deleteAccount()
-      await qc.invalidateQueries({ queryKey: ['finance'] })
+      qc.clear()
       router.replace(createClient() ? '/login' : '/onboarding')
     } catch {
       setFailed(true)
