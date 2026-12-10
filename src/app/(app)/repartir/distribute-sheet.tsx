@@ -100,7 +100,7 @@ function DistributeForm({ data, snapshot, income, onClose }: { data: FinanceData
   const sim = !done.abono && debtEntry && debtValue > 0 ? simulateExtraPayment(debtEntry.balance, debtEntry.debt.monthlyRate, debtEntry.debt.installment, debtValue) : null
 
   const repeatLast = () => {
-    let left = Math.max(snapshot.porAsignar - fixedTotal - debtValue - cushionValue, 0)
+    let left = Math.max(snapshot.porAsignar - (done.allocations ? 0 : fixedTotal + cushionValue) - (done.abono ? 0 : debtValue), 0)
     const next: Record<string, Money> = {}
     for (const c of categories) {
       const amount = Math.min(Math.max(prevAssigned.get(c.id) ?? 0, 0), left)
@@ -120,7 +120,8 @@ function DistributeForm({ data, snapshot, income, onClose }: { data: FinanceData
       ...(cushionValue > 0 ? [{ ...base, bucket: 'colchon' as const, bucketId: null, amount: cushionValue }] : []),
       ...categories.map((c) => ({ ...base, bucket: 'categoria' as const, bucketId: c.id, amount: cats[c.id] ?? 0 })),
     ].filter((a) => a.amount > 0)
-    if (debtEntry && debtValue > 0 && !planRef.current) {
+    // El plan se congela solo cuando el abono ya se escribió; antes, lo que se ve es lo que se escribe.
+    if (debtEntry && debtValue > 0 && !doneRef.current.abono) {
       planRef.current = { amount: debtValue, installment: mode === 'cuota' && sim ? sim.cuota.newInstallment : null, mode }
     }
     try {

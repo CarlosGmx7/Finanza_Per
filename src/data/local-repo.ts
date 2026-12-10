@@ -107,6 +107,7 @@ export class LocalRepo implements FinanceRepo {
     })
   }
   async addTransaction(t: New<Transaction>) {
+    failOnce('addTransaction')
     return this.mutate((d) => {
       const saved = { ...t, id: crypto.randomUUID() } as Transaction
       d.transactions.push(saved)
