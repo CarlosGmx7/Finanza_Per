@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Plus } from 'lucide-react'
 import { CURRENCIES } from '@/domain/money'
+import { localToday } from '@/domain/period'
 import type { CurrencyCode, IncomeType, Profile } from '@/domain/types'
 import type { New } from '@/data/repo'
 import { useFinanceData, useFinanceMutation } from '@/data/use-finance'
@@ -169,8 +170,22 @@ export function RegionalSection() {
   const t = useTranslations('settings')
   const { data } = useFinanceData()
   const save = useProfileSave()
+  // Una sola llamada que cambia el día y reescribe los periodos guardados; la ref evita el doble toque.
+  const changeDay = useFinanceMutation((repo, day: number) => repo.changeMonthStartDay(day, localToday()))
+  const changingDay = useRef(false)
   if (!data) return null
   const { currency, locale, monthStartDay } = data.profile
+  const onDayChange = async (day: number) => {
+    if (changingDay.current || day === monthStartDay) return
+    changingDay.current = true
+    try {
+      await changeDay.mutateAsync(day)
+    } catch {
+      // el error se muestra con changeDay.isError
+    } finally {
+      changingDay.current = false
+    }
+  }
   const region = new Intl.DisplayNames(['es'], { type: 'region' })
   const localeLabel = (l: string) => `${region.of(l.split('-')[1]) ?? l} (${l})`
   return (
@@ -190,7 +205,7 @@ export function RegionalSection() {
       </label>
       <label className="flex flex-col gap-1 text-xs text-muted">
         {t('monthStartDay')}
-        <select value={monthStartDay} onChange={(e) => save.mutate({ monthStartDay: Number(e.target.value) })} className={field}>
+        <select value={monthStartDay} disabled={changeDay.isPending} onChange={(e) => void onDayChange(Number(e.target.value))} className={`${field} disabled:opacity-60`}>
           {DAYS.map((d) => <option key={d} value={d}>{d}</option>)}
         </select>
         <span>{t('monthStartDayHint')}</span>
@@ -201,7 +216,7 @@ export function RegionalSection() {
           <option value="es">{t('languageEs')}</option>
         </select>
       </label>
-      {save.isError && <p role="alert" className="text-sm text-danger">{t('error')}</p>}
+      {(save.isError || changeDay.isError) && <p role="alert" className="text-sm text-danger">{t('error')}</p>}
     </SettingsSection>
   )
 }

@@ -1,4 +1,5 @@
-import type { Allocation, Category, Debt, DebtAdjustment, FixedPayment, Id, IncomeType, Profile, Transaction } from '@/domain/types'
+import { remapPeriodStart } from '@/domain/period'
+import type { Allocation, Category, Debt, DebtAdjustment, FixedPayment, Id, IncomeType, ISODate, Profile, Transaction } from '@/domain/types'
 import { DEFAULT_CATEGORIES, DEFAULT_INCOME_TYPES, DEFAULT_PROFILE } from './defaults'
 import type { FinanceData, FinanceRepo, New } from './repo'
 
@@ -68,6 +69,18 @@ export class LocalRepo implements FinanceRepo {
   }
   async saveProfile(patch: Partial<Profile>) {
     this.mutate((d) => void (d.profile = { ...d.profile, ...patch }))
+  }
+  async changeMonthStartDay(newDay: number, today: ISODate) {
+    if (!Number.isInteger(newDay) || newDay < 1 || newDay > 28) throw new Error('month_start_day_invalido')
+    failOnce('changeMonthStartDay')
+    this.mutate((d) => {
+      const oldDay = d.profile.monthStartDay
+      if (oldDay === newDay) return
+      const remap = (start: ISODate) => remapPeriodStart(start, oldDay, newDay, today)
+      d.allocations = d.allocations.map((a) => ({ ...a, periodStart: remap(a.periodStart) }))
+      d.transactions = d.transactions.map((t) => (t.kind === 'pago_fijo' ? { ...t, periodStart: remap(t.periodStart) } : t))
+      d.profile = { ...d.profile, monthStartDay: newDay }
+    })
   }
   async upsertCategory(c: New<Category> & { id?: Id }) {
     return this.mutate((d) => this.upsert(d.categories, c))

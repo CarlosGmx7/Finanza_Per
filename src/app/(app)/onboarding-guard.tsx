@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useFinanceData } from '@/data/use-finance'
 import { isRepoConfigError } from '@/data/repo'
-import { createClient } from '@/lib/supabase/client'
+import { createClient, hasSupabaseConfig } from '@/lib/supabase/client'
 
 /** Lleva a /onboarding mientras el perfil no esté completo (funciona también en modo demo). Si la carga falla, permite reintentar. */
 export function OnboardingGuard({ children }: { children: ReactNode }) {
@@ -13,7 +13,11 @@ export function OnboardingGuard({ children }: { children: ReactNode }) {
   const { data, isError, error, refetch, isFetching } = useFinanceData()
   const pending = !!data && !data.profile.onboarded
   const configError = isError && isRepoConfigError(error)
-  const [checkingSession, setCheckingSession] = useState(false)
+  // Error de carga ya revisado (con sesión, o sin poder revisarla): ahí sí se muestra la pantalla de error.
+  // Se calcula al pintar para no mostrarla ni un instante antes de redirigir a /login.
+  const [checkedError, setCheckedError] = useState<unknown>(null)
+  const needsSessionCheck = isError && !configError && hasSupabaseConfig()
+  const checkingSession = needsSessionCheck && checkedError !== error
 
   useEffect(() => {
     if (pending) router.replace('/onboarding')
@@ -21,24 +25,24 @@ export function OnboardingGuard({ children }: { children: ReactNode }) {
 
   // Un error de carga sin sesión (expirada o cerrada en otra pestaña) se resuelve iniciando sesión otra vez.
   useEffect(() => {
-    if (!isError || configError) return
+    if (!needsSessionCheck) return
     const supabase = createClient()
     if (!supabase) return
     let cancelled = false
-    setCheckingSession(true)
     supabase.auth
       .getSession()
       .then(({ data: s }) => {
-        if (!cancelled && !s.session) router.replace('/login')
+        if (cancelled) return
+        if (s.session) setCheckedError(error)
+        else router.replace('/login')
       })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setCheckingSession(false)
+      .catch(() => {
+        if (!cancelled) setCheckedError(error)
       })
     return () => {
       cancelled = true
     }
-  }, [isError, configError, router])
+  }, [needsSessionCheck, error, router])
 
   if (isError && !data && !checkingSession) {
     return (

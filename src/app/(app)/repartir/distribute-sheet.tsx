@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl'
 import { buildDistributionDraft } from '@/domain/distribute'
 import { debtBalance, simulateExtraPayment } from '@/domain/debts'
 import { CURRENCIES, formatMoney } from '@/domain/money'
-import { getPeriod, localToday, normalizePeriodStart, shiftPeriod } from '@/domain/period'
+import { getPeriod, localToday, shiftPeriod } from '@/domain/period'
 import type { Money } from '@/domain/types'
 import { useBudget, useFinanceData, useFinanceMutation } from '@/data/use-finance'
 import type { FinanceData, FinanceRepo } from '@/data/repo'
@@ -44,10 +44,10 @@ function DistributeForm({ data, snapshot, income, onClose }: { data: FinanceData
   const prevAssigned = useMemo(() => {
     const m = new Map<string, Money>()
     for (const a of data.allocations) {
-      if (a.bucket === 'categoria' && a.bucketId && normalizePeriodStart(a.periodStart, monthStartDay) === prevPeriod.start) m.set(a.bucketId, (m.get(a.bucketId) ?? 0) + a.amount)
+      if (a.bucket === 'categoria' && a.bucketId && a.periodStart === prevPeriod.start) m.set(a.bucketId, (m.get(a.bucketId) ?? 0) + a.amount)
     }
     return m
-  }, [data.allocations, prevPeriod.start, monthStartDay])
+  }, [data.allocations, prevPeriod.start])
 
   // Borrador inicial: se calcula una sola vez; después el usuario manda.
   const [draft] = useState(() => {
@@ -74,6 +74,8 @@ function DistributeForm({ data, snapshot, income, onClose }: { data: FinanceData
   // Pasos ya escritos: un reintento tras un fallo parcial solo hace lo que falta.
   const doneRef = useRef({ abono: false, debt: false, close: false, allocations: false })
   const planRef = useRef<AbonoPlan | null>(null)
+  // `closes` del último plan enviado; cuenta solo cuando el abono ya quedó escrito (planRef no se lee al pintar).
+  const [writtenCloses, setWrittenCloses] = useState(false)
   const [done, setDone] = useState(doneRef.current)
   const markDone = (step: 'abono' | 'debt' | 'close' | 'allocations') => {
     doneRef.current = { ...doneRef.current, [step]: true }
@@ -88,13 +90,19 @@ function DistributeForm({ data, snapshot, income, onClose }: { data: FinanceData
   const debtValue = debtDraft ? debtAmount : 0
   const cushionValue = cushion > 0 && !cushionOmitted ? cushion : 0
 
-  const fixedTotal = sum(Object.values(fixed))
+  // Si el abono salda la deuda, la cuota de su pago fijo ya no se aparta. Escrito el abono, manda el plan congelado.
+  const draftDebtId = draft.debt?.debtId
+  const linkedFixedId = draftDebtId ? data.fixedPayments.find((f) => f.debtId === draftDebtId)?.id : undefined
+  const closes = done.abono ? writtenCloses : !!debtEntry && debtValue > 0 && debtValue >= debtEntry.balance
+  const skipsLinked = closes && draft.fixed.some((f) => f.fixedPaymentId === linkedFixedId)
+  const fixedRows = skipsLinked ? draft.fixed.filter((f) => f.fixedPaymentId !== linkedFixedId) : draft.fixed
+  const fixedTotal = sum(fixedRows.map((f) => fixed[f.fixedPaymentId] ?? 0))
   const catsTotal = sum(Object.values(cats))
   // Lo ya escrito está descontado en snapshot.porAsignar: no se cuenta dos veces.
   const total = (done.allocations ? 0 : fixedTotal + cushionValue + catsTotal) + (done.abono ? 0 : debtValue)
   const counter = snapshot.porAsignar - total
   const invalid =
-    (!done.allocations && draft.fixed.some((f) => (fixed[f.fixedPaymentId] ?? 0) > (pendingById.get(f.fixedPaymentId) ?? 0))) ||
+    (!done.allocations && fixedRows.some((f) => (fixed[f.fixedPaymentId] ?? 0) > (pendingById.get(f.fixedPaymentId) ?? 0))) ||
     (!done.abono && !!debtEntry && debtValue > debtEntry.balance)
   const canConfirm = counter >= 0 && total > 0 && !invalid && !save.isPending
 
@@ -117,7 +125,7 @@ function DistributeForm({ data, snapshot, income, onClose }: { data: FinanceData
     submitting.current = true
     const base = { date: today, periodStart: period.start }
     const allocations = [
-      ...draft.fixed.map((f) => ({ ...base, bucket: 'fijo' as const, bucketId: f.fixedPaymentId, amount: fixed[f.fixedPaymentId] ?? 0 })),
+      ...fixedRows.map((f) => ({ ...base, bucket: 'fijo' as const, bucketId: f.fixedPaymentId, amount: fixed[f.fixedPaymentId] ?? 0 })),
       ...(cushionValue > 0 ? [{ ...base, bucket: 'colchon' as const, bucketId: null, amount: cushionValue }] : []),
       ...categories.map((c) => ({ ...base, bucket: 'categoria' as const, bucketId: c.id, amount: cats[c.id] ?? 0 })),
     ].filter((a) => a.amount > 0)
@@ -125,6 +133,7 @@ function DistributeForm({ data, snapshot, income, onClose }: { data: FinanceData
     // Si el abono se dejó en 0 u omitido tras un fallo, el plan anterior se descarta.
     if (!doneRef.current.abono) {
       planRef.current = debtEntry && debtValue > 0 ? { amount: debtValue, installment: mode === 'cuota' && sim ? sim.cuota.newInstallment : null, mode, closes: debtValue >= debtEntry.balance } : null
+      setWrittenCloses(!!planRef.current?.closes)
     }
     try {
       await save.mutateAsync({
@@ -173,11 +182,11 @@ function DistributeForm({ data, snapshot, income, onClose }: { data: FinanceData
         {t('toAllocate', { amount: money(counter) })}
       </p>
 
-      {draft.fixed.length > 0 && (
+      {fixedRows.length > 0 && (
         <section aria-labelledby="dist-fixed" className={section}>
           <h3 id="dist-fixed" className="text-sm font-semibold">{t('fixedTitle')}</h3>
           <p className="text-xs text-muted">{t('fixedHint')}</p>
-          {draft.fixed.map((f) => {
+          {fixedRows.map((f) => {
             const name = fixedById.get(f.fixedPaymentId)?.name ?? ''
             return (
               <div key={f.fixedPaymentId} className={row}>
@@ -199,6 +208,7 @@ function DistributeForm({ data, snapshot, income, onClose }: { data: FinanceData
             <span className="truncate text-sm">{debtEntry.debt.name}</span>
             <AmountInput value={debtAmount} onChange={setDebtAmount} label={t('debtAmount', { name: debtEntry.debt.name })} decimals={decimals} />
           </div>
+          {skipsLinked && <p className="text-xs text-muted">{t('debtClosesFixed')}</p>}
           {sim && (
             <p data-testid="debt-savings" className="text-sm text-accent">
               {mode === 'plazo'

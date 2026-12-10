@@ -1,9 +1,12 @@
 import { createBrowserClient } from '@supabase/ssr'
 
+/** Hay Supabase configurado (no es modo demo y están sus variables). */
+export function hasSupabaseConfig(): boolean {
+  return process.env.NEXT_PUBLIC_DEMO !== '1' && !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+}
+
 /** Cliente de Supabase para el navegador; null si faltan las variables (modo demo). */
 export function createClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  if (process.env.NEXT_PUBLIC_DEMO === '1' || !url || !key) return null
-  return createBrowserClient(url, key)
+  if (!hasSupabaseConfig()) return null
+  return createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
 }

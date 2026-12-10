@@ -42,24 +42,18 @@ export function dueDateInPeriod(p: Period, dayOfMonth: number): ISODate {
   return p.start
 }
 
-const dayNumber = (d: ISODate) => {
-  const [y, m, day] = parse(d)
-  return Date.UTC(y, m - 1, day) / 86400000
-}
-
 /**
- * Lleva un inicio de periodo guardado (de asignaciones o pagos fijos) al periodo vigente con el día de inicio actual.
- * Si el día de inicio cambió, el periodo viejo `[start, start + 1 mes)` se asigna al periodo nuevo con el que más días
- * comparte; en empate, al que empieza dentro del periodo viejo. Con el mismo día de inicio devuelve `start` tal cual.
+ * Lleva un inicio de periodo guardado (de asignaciones o pagos fijos) del día de inicio `oldDay` al `newDay`, al cambiarlo
+ * con fecha `today`: el periodo que está `k` meses (por año/mes) del periodo actual viejo va al que está `k` meses del
+ * periodo actual nuevo. El periodo actual sigue siendo el actual; es monótona e inyectiva. Con el mismo día, identidad.
+ * La función SQL `public.remap_period_start` aplica la misma regla.
  */
-export function normalizePeriodStart(start: ISODate, monthStartDay: number): ISODate {
-  const [y, m, d] = parse(start)
-  const [ey, em] = addMonths(y, m, 1)
-  const oldEnd = fmt(ey, em, Math.min(d, daysInMonth(ey, em)))
-  const a = getPeriod(start, monthStartDay)
-  const overlapA = dayNumber(a.end) - dayNumber(start)
-  const overlapB = dayNumber(oldEnd) - dayNumber(a.end)
-  return overlapB >= overlapA ? a.end : a.start
+export function remapPeriodStart(start: ISODate, oldDay: number, newDay: number, today: ISODate): ISODate {
+  if (oldDay === newDay) return start
+  const [cy, cm] = parse(getPeriod(today, oldDay).start)
+  const [sy, sm] = parse(start)
+  const k = sy * 12 + sm - (cy * 12 + cm)
+  return shiftPeriod(getPeriod(today, newDay), newDay, k).start
 }
 
 /** Fecha de hoy en hora local (YYYY-MM-DD). */

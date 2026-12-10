@@ -1,4 +1,4 @@
-import type { Allocation, Category, Debt, DebtAdjustment, FixedPayment, Id, IncomeType, Profile, Transaction } from '@/domain/types'
+import type { Allocation, Category, Debt, DebtAdjustment, FixedPayment, Id, IncomeType, ISODate, Profile, Transaction } from '@/domain/types'
 import { LocalRepo } from './local-repo'
 import { SupabaseRepo } from './supabase-repo'
 
@@ -18,6 +18,11 @@ export type New<T> = T extends unknown ? Omit<T, 'id'> : never
 export interface FinanceRepo {
   loadAll(): Promise<FinanceData>
   saveProfile(patch: Partial<Profile>): Promise<void>
+  /**
+   * Cambia el día de inicio de mes (1–28) y, todo o nada, reescribe los `periodStart` de asignaciones y pagos fijos con
+   * `remapPeriodStart(…, día viejo, newDay, today)`. No hace nada si el día no cambia.
+   */
+  changeMonthStartDay(newDay: number, today: ISODate): Promise<void>
   upsertCategory(c: New<Category> & { id?: Id }): Promise<Category>
   removeCategory(id: Id): Promise<void> // archiva si tiene movimientos, si no borra
   upsertIncomeType(t: New<IncomeType> & { id?: Id }): Promise<IncomeType>

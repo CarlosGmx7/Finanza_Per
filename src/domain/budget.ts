@@ -1,4 +1,4 @@
-import { dueDateInPeriod, getPeriod, inPeriod, normalizePeriodStart } from './period'
+import { dueDateInPeriod, getPeriod, inPeriod } from './period'
 import type { Allocation, Category, FixedPayment, Id, ISODate, Money, Period, Transaction } from './types'
 
 export interface BudgetInput {
@@ -32,17 +32,15 @@ export function computeBudget(input: BudgetInput): BudgetSnapshot {
   const { transactions, allocations, categories, fixedPayments, today, monthStartDay } = input
   const P = getPeriod(today, monthStartDay)
   const V = getPeriod(input.viewDate ?? today, monthStartDay)
-  // Los periodos guardados se normalizan al día de inicio actual: cambiarlo no deja asignaciones ni reservas huérfanas.
-  const norm = (start: ISODate) => normalizePeriodStart(start, monthStartDay)
 
   // Reservas y pagos por par (pago fijo, periodo).
   const reservedByPair = new Map<string, number>()
   const paidByPair = new Map<string, number>()
   for (const a of allocations) {
-    if (a.bucket === 'fijo' && a.bucketId) add(reservedByPair, pairKey(a.bucketId, norm(a.periodStart)), a.amount)
+    if (a.bucket === 'fijo' && a.bucketId) add(reservedByPair, pairKey(a.bucketId, a.periodStart), a.amount)
   }
   for (const t of transactions) {
-    if (t.kind === 'pago_fijo') add(paidByPair, pairKey(t.fixedPaymentId, norm(t.periodStart)), t.amount)
+    if (t.kind === 'pago_fijo') add(paidByPair, pairKey(t.fixedPaymentId, t.periodStart), t.amount)
   }
 
   // Por asignar (siempre respecto al periodo actual).
@@ -54,7 +52,7 @@ export function computeBudget(input: BudgetInput): BudgetSnapshot {
     else if (t.kind === 'abono') porAsignar -= t.amount
   }
   for (const a of allocations) {
-    if (a.bucket === 'categoria' && norm(a.periodStart) === P.start) porAsignar -= a.amount
+    if (a.bucket === 'categoria' && a.periodStart === P.start) porAsignar -= a.amount
     else if (a.bucket === 'colchon') porAsignar -= a.amount
   }
   const pairs = new Set([...reservedByPair.keys(), ...paidByPair.keys()])
@@ -73,7 +71,7 @@ export function computeBudget(input: BudgetInput): BudgetSnapshot {
   const assignedByCat = new Map<string, number>()
   const spentByCat = new Map<string, number>()
   for (const a of allocations) {
-    if (a.bucket === 'categoria' && a.bucketId && norm(a.periodStart) === V.start) add(assignedByCat, a.bucketId, a.amount)
+    if (a.bucket === 'categoria' && a.bucketId && a.periodStart === V.start) add(assignedByCat, a.bucketId, a.amount)
   }
   for (const t of transactions) {
     if (t.kind === 'gasto' && inPeriod(t.date, V)) add(spentByCat, t.categoryId, t.amount)

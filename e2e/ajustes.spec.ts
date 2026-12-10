@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { getPeriod, localToday } from '../src/domain/period'
 import { demoData, seedDemo } from './fixtures'
 
 const base = demoData()
@@ -115,6 +116,27 @@ test('tipos de ingreso y ajustes regionales', async ({ page }) => {
   await expect(page.getByText('Cambiar la moneda no convierte tus montos')).toBeVisible()
   await page.getByLabel('Día de inicio de mes').selectOption('15')
   await expect.poll(() => page.evaluate(() => JSON.parse(window.localStorage.getItem('finanza-demo')!).profile.monthStartDay)).toBe(15)
+})
+
+test('cambiar el día de inicio de mes conserva lo repartido del mes actual', async ({ page }) => {
+  await seedDemo(page, {
+    allocations: [...base.allocations, { id: 'al-fx', date: start, periodStart: start, bucket: 'fijo', bucketId: 'fx-spotify', amount: 20000 }],
+  })
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/ajustes')
+  await page.getByLabel('Día de inicio de mes').selectOption('15')
+  await expect.poll(() => page.evaluate(() => JSON.parse(window.localStorage.getItem('finanza-demo')!).profile.monthStartDay)).toBe(15)
+  const saved = await page.evaluate(() => JSON.parse(window.localStorage.getItem('finanza-demo')!))
+  const current = getPeriod(localToday(), 15).start
+  expect(saved.allocations.map((a: { periodStart: string }) => a.periodStart)).toEqual(saved.allocations.map(() => current))
+  await page.goto('/inicio')
+  await expect(page.getByTestId('cat-Comida')).toContainText('$ 200.000')
+  await expect(page.getByTestId('cat-Ocio')).toContainText('$ 100.000')
+  // la reserva de Spotify sigue en el mes actual: Repartir no pide apartarla otra vez
+  await page.getByRole('button', { name: 'Repartir ingreso' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Repartir' })
+  await expect(dialog.getByLabel('Asignar a Comida')).toBeVisible()
+  await expect(dialog.getByLabel('Apartar para Spotify')).toHaveCount(0)
 })
 
 test('exportar descarga un JSON con categories', async ({ page }) => {

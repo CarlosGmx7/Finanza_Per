@@ -128,6 +128,36 @@ test('si falla el abono y luego se deja en 0, el reintento no escribe el abono v
   expect(saved.allocations.some((a: { bucketId: string }) => a.bucketId === 'fx-prestamo')).toBe(true)
 })
 
+test('si el abono salda la deuda, no se aparta la cuota de su pago fijo', async ({ page }) => {
+  await seedDemo(page, {
+    profile: { ...base.profile, debtMode: 'sugerir', debtSuggestPct: 0.3 },
+    debts: [{ id: 'debt-1', name: 'Préstamo', lender: null, monthlyRate: 0, installment: 450000, paymentDay: 28, startDate: start, startingBalance: 400000 }],
+    fixedPayments: [
+      ...base.fixedPayments,
+      { id: 'fx-prestamo', name: 'Cuota Préstamo', amount: 450000, dayOfMonth: 28, categoryId: 'cat-Otros', debtId: 'debt-1', active: true },
+    ],
+  })
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/inicio')
+  await registerExtraIncome(page)
+  const dialog = page.getByRole('dialog', { name: 'Repartir' })
+  // abono sugerido 300.000 no salda: se aparta la cuota (1.650.000 - 470.000 - 300.000)
+  await expect(dialog.getByTestId('distribute-counter')).toHaveText(/\$\s?880\.000/)
+  await expect(dialog.getByLabel('Apartar para Cuota Préstamo')).toBeVisible()
+  await dialog.getByLabel('Abono a Préstamo').fill('400000')
+  // salda la deuda: la cuota ya no se aparta (1.650.000 - 20.000 - 400.000)
+  await expect(dialog.getByLabel('Apartar para Cuota Préstamo')).toHaveCount(0)
+  await expect(dialog.getByText('Este abono salda la deuda')).toBeVisible()
+  await expect(dialog.getByTestId('distribute-counter')).toHaveText(/\$\s?1\.230\.000/)
+  await dialog.getByRole('button', { name: 'Confirmar' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const saved = await page.evaluate(() => JSON.parse(window.localStorage.getItem('finanza-demo')!))
+  expect(saved.allocations.some((a: { bucketId: string }) => a.bucketId === 'fx-prestamo')).toBe(false)
+  expect(saved.allocations.some((a: { bucketId: string }) => a.bucketId === 'fx-spotify')).toBe(true)
+  expect(saved.fixedPayments.find((f: { id: string }) => f.id === 'fx-prestamo').active).toBe(false)
+  await expect(page.getByTestId('por-asignar')).toHaveText(/\$\s?1\.230\.000/)
+})
+
 test('abono reduciendo cuota actualiza la cuota de la deuda y del pago fijo', async ({ page }) => {
   await seedWithDebt(page)
   await page.setViewportSize({ width: 1280, height: 800 })

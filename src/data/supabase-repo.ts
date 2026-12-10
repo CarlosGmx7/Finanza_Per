@@ -1,6 +1,6 @@
 import { createBrowserClient } from '@supabase/ssr'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Allocation, Category, Debt, DebtAdjustment, FixedPayment, Id, IncomeType, Profile, Transaction } from '@/domain/types'
+import type { Allocation, Category, Debt, DebtAdjustment, FixedPayment, Id, IncomeType, ISODate, Profile, Transaction } from '@/domain/types'
 import { DEFAULT_CATEGORIES, DEFAULT_INCOME_TYPES, DEFAULT_PROFILE } from './defaults'
 import { fetchAllPages } from './paginate'
 import type { FinanceData, FinanceRepo, New } from './repo'
@@ -126,6 +126,10 @@ export class SupabaseRepo implements FinanceRepo {
   async saveProfile(patch: Partial<Profile>) {
     const { data: u } = await this.db.auth.getUser()
     await this.ok(this.db.from('profiles').update(profileTo(patch)).eq('user_id', u.user?.id ?? ''))
+  }
+  /** Una sola llamada a `public.change_month_start_day`: perfil y llaves de periodo cambian en la misma transacción. */
+  async changeMonthStartDay(newDay: number, today: ISODate) {
+    await this.ok(this.db.rpc('change_month_start_day', { new_day: newDay, today }))
   }
   upsertCategory(c: New<Category> & { id?: Id }) {
     return this.save('categories', categoryTo(c), categoryFrom)

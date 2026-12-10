@@ -116,24 +116,6 @@ describe('computeBudget', () => {
     expect(c.libreRatio).toBeCloseTo(0.75)
   })
 
-  it('cambiar el día de inicio de mes no deja huérfanas las asignaciones ni las reservas', () => {
-    const al = [alloc('categoria', 'comida', 300000), alloc('fijo', 'spotify', 16900)]
-    const tx = [...base, gasto(100000, '2026-12-08')]
-    const before = mk({ tx, al })
-    const after = computeBudget({ transactions: tx, allocations: al, categories: [comida, ocio], fixedPayments: [spotify], today: '2026-12-10', monthStartDay: 5 })
-    expect(after.period.start).toBe('2026-12-05')
-    expect(after.categories[0]).toMatchObject({ assigned: 300000, spent: 100000, status: 'ok' })
-    expect(after.porAsignar).toBe(before.porAsignar)
-    const fx = after.fixed.find((f) => f.fixedPaymentId === 'spotify')!
-    expect(fx).toMatchObject({ reserved: 16900, status: 'apartado' })
-    expect(after.apartadoFijos).toBe(16900)
-    // pagar en el periodo nuevo consume la reserva vieja
-    const paid = computeBudget({ transactions: [...tx, pagoFijo(16900, '2026-12-05')], allocations: al, categories: [comida, ocio], fixedPayments: [spotify], today: '2026-12-10', monthStartDay: 5 })
-    expect(paid.fixed[0].status).toBe('pagado')
-    expect(paid.apartadoFijos).toBe(0)
-    expect(paid.porAsignar).toBe(before.porAsignar)
-  })
-
   it('un ingreso con fecha futura no cuenta en Por asignar hasta su fecha', () => {
     expect(mk({ tx: [...base, ingreso(500000, '2026-12-20')] }).porAsignar).toBe(1000000)
     expect(mk({ tx: [...base, ingreso(500000, '2026-12-10')] }).porAsignar).toBe(1500000)

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { LocalRepo } from '@/data/local-repo'
+import { computeBudget } from '@/domain/budget'
 import { DEFAULT_CATEGORIES, DEFAULT_INCOME_TYPES } from '@/data/defaults'
 import { ICONS } from '@/ui/icons/catalog'
 import { CATEGORY_COLORS } from '@/ui/icons/palette'
@@ -154,3 +155,54 @@ describe('LocalRepo createdAt', () => {
   })
 })
 
+
+describe('LocalRepo changeMonthStartDay', () => {
+  const TODAY = '2026-12-10'
+  async function setup() {
+    const cat = await repo.upsertCategory({ name: 'Comida', icon: 'Bus', color: '#000000', sortOrder: 0, archived: false })
+    const fx = await repo.upsertFixedPayment({ name: 'Luz', amount: 50000, dayOfMonth: 20, categoryId: cat.id, debtId: null, active: true })
+    await repo.addTransaction({ kind: 'ingreso', date: '2026-12-01', amount: 1000000, incomeTypeId: 'i', note: null })
+    await repo.addAllocations([
+      { date: '2026-12-01', periodStart: '2026-12-01', bucket: 'categoria', bucketId: cat.id, amount: 300000 },
+      { date: '2026-12-01', periodStart: '2026-12-01', bucket: 'fijo', bucketId: fx.id, amount: 50000 },
+      { date: '2026-11-01', periodStart: '2026-11-01', bucket: 'categoria', bucketId: cat.id, amount: 200000 },
+      { date: '2026-11-01', periodStart: '2026-11-01', bucket: 'fijo', bucketId: fx.id, amount: 50000 },
+    ])
+    await repo.addTransaction({ kind: 'pago_fijo', date: '2026-11-20', amount: 50000, fixedPaymentId: fx.id, periodStart: '2026-11-01', interest: 0, principal: 0, note: null })
+    await repo.addTransaction({ kind: 'gasto', date: '2026-12-05', amount: 100000, categoryId: cat.id, note: null })
+    return { cat, fx }
+  }
+  const budget = (d: Awaited<ReturnType<LocalRepo['loadAll']>>, viewDate?: string) =>
+    computeBudget({ transactions: d.transactions, allocations: d.allocations, categories: d.categories, fixedPayments: d.fixedPayments, today: TODAY, monthStartDay: d.profile.monthStartDay, viewDate })
+
+  it('1 → 15 conserva lo asignado y las reservas del periodo actual y mueve los anteriores en orden', async () => {
+    const { cat, fx } = await setup()
+    const before = budget(await repo.loadAll())
+    await repo.changeMonthStartDay(15, TODAY)
+    const d = await repo.loadAll()
+    expect(d.profile.monthStartDay).toBe(15)
+    const after = budget(d)
+    expect(after.period.start).toBe('2026-11-15')
+    expect(after.categories.find((c) => c.categoryId === cat.id)?.assigned).toBe(300000)
+    expect(after.fixed.find((f) => f.fixedPaymentId === fx.id)).toMatchObject({ reserved: 50000, status: 'apartado' })
+    expect(after.apartadoFijos).toBe(before.apartadoFijos)
+    expect(after.porAsignar).toBe(before.porAsignar)
+    // el mes anterior queda en el periodo anterior, con su pago
+    const prev = budget(d, '2026-10-20')
+    expect(prev.period.start).toBe('2026-10-15')
+    expect(prev.categories.find((c) => c.categoryId === cat.id)?.assigned).toBe(200000)
+    expect(prev.fixed.find((f) => f.fixedPaymentId === fx.id)).toMatchObject({ status: 'pagado' })
+    const pf = d.transactions.find((t) => t.kind === 'pago_fijo')
+    expect(pf).toMatchObject({ periodStart: '2026-10-15', date: '2026-11-20' })
+  })
+
+  it('mismo día no cambia nada; día fuera de 1–28 falla sin tocar los datos', async () => {
+    await setup()
+    const before = storage.getItem('finanza-demo')
+    await repo.changeMonthStartDay(1, TODAY)
+    expect(storage.getItem('finanza-demo')).toBe(before)
+    await expect(repo.changeMonthStartDay(29, TODAY)).rejects.toThrow()
+    await expect(repo.changeMonthStartDay(0, TODAY)).rejects.toThrow()
+    expect(storage.getItem('finanza-demo')).toBe(before)
+  })
+})
