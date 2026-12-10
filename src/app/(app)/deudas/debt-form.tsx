@@ -31,11 +31,13 @@ export function DebtForm({ initial, onClose }: { initial: Debt | null; onClose: 
   // Pasos ya escritos: un reintento tras un fallo parcial no duplica la deuda.
   const savedDebt = useRef<Debt | null>(null)
   const fixedDone = useRef(false)
+  const linkedSynced = useRef(false)
   const save = useFinanceMutation(async (repo, args: { debt: Omit<Debt, 'id'> & { id?: string }; fixed: { categoryId: string } | null }) => {
-    if (!savedDebt.current) {
-      savedDebt.current = await repo.upsertDebt(args.debt)
-      const linked = args.debt.id ? data?.fixedPayments.find((f) => f.debtId === args.debt.id && f.active) : undefined
+    if (!savedDebt.current) savedDebt.current = await repo.upsertDebt(args.debt)
+    if (!linkedSynced.current) {
+      const linked = args.debt.id ? data?.fixedPayments.find((f) => f.debtId === args.debt.id) : undefined
       if (linked && linked.amount !== args.debt.installment) await repo.upsertFixedPayment({ ...linked, amount: args.debt.installment })
+      linkedSynced.current = true
     }
     if (args.fixed && !fixedDone.current) {
       const d = savedDebt.current

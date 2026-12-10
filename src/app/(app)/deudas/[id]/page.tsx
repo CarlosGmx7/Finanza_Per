@@ -15,7 +15,7 @@ import { Card } from '@/ui/components/Card'
 import { MoneyText } from '@/ui/components/MoneyText'
 import { ProgressBar } from '@/ui/components/ProgressBar'
 import { Sheet } from '@/ui/components/Sheet'
-import { useMoney } from './use-money'
+import { useMoney } from '@/ui/use-money'
 import { DebtForm } from '../debt-form'
 
 type Mode = 'plazo' | 'cuota'
@@ -29,6 +29,7 @@ function PayExtraSheet({ debt, balance, onClose }: { debt: Debt; balance: Money;
   const busy = useRef(false)
   const doneRef = useRef<Record<AbonoStep, boolean>>({ abono: false, debt: false })
   const planRef = useRef<AbonoPlan | null>(null)
+  const simSnap = useRef<ReturnType<typeof simulateExtraPayment>>(null)
   const [partial, setPartial] = useState(false)
   const save = useFinanceMutation((repo, args: { plan: AbonoPlan }) =>
     writeAbono(repo, {
@@ -42,9 +43,12 @@ function PayExtraSheet({ debt, balance, onClose }: { debt: Debt; balance: Money;
   )
   if (!data) return null
   const decimals = CURRENCIES[data.profile.currency].decimals
-  const invalid = amount > balance
-  const sim = amount > 0 && !invalid ? simulateExtraPayment(balance, debt.monthlyRate, debt.installment, amount) : null
-  const canConfirm = (doneRef.current.abono || (amount > 0 && !invalid)) && !save.isPending
+  const written = doneRef.current.abono
+  const invalid = !written && amount > balance
+  // Tras escribir el abono se muestra el plan congelado, no un cálculo sobre el saldo ya descontado.
+  const sim = written ? simSnap.current : amount > 0 && !invalid ? simulateExtraPayment(balance, debt.monthlyRate, debt.installment, amount) : null
+  if (!written) simSnap.current = sim
+  const canConfirm = (written || (amount > 0 && !invalid)) && !save.isPending
 
   const confirm = async () => {
     if (!canConfirm || busy.current) return
