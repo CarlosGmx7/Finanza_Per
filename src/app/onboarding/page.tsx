@@ -4,19 +4,14 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useQueryClient } from '@tanstack/react-query'
 import { CURRENCIES, formatMoney, keypadPress, keypadToMoney, type KeypadKey } from '@/domain/money'
-import type { CurrencyCode, ISODate } from '@/domain/types'
+import { localToday } from '@/domain/period'
+import type { CurrencyCode } from '@/domain/types'
 import { getRepo } from '@/data/repo'
 import { useFinanceData } from '@/data/use-finance'
 import { Keypad } from '@/ui/components/Keypad'
 
 const TOTAL = 3
 const DAYS = Array.from({ length: 28 }, (_, i) => i + 1)
-
-const localToday = (): ISODate => {
-  const d = new Date()
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
-}
 
 export default function OnboardingPage() {
   const t = useTranslations('onboarding')

@@ -41,3 +41,9 @@ export function dueDateInPeriod(p: Period, dayOfMonth: number): ISODate {
   }
   return p.start
 }
+
+/** Fecha de hoy en hora local (YYYY-MM-DD). */
+export function localToday(): ISODate {
+  const d = new Date()
+  return fmt(d.getFullYear(), d.getMonth() + 1, d.getDate())
+}

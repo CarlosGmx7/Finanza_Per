@@ -1,15 +1,9 @@
 import type { Page } from '@playwright/test'
 import { DEFAULT_CATEGORIES, DEFAULT_INCOME_TYPES, DEFAULT_PROFILE } from '../src/data/defaults'
 import type { FinanceData } from '../src/data/repo'
-import { getPeriod } from '../src/domain/period'
+import { getPeriod, localToday } from '../src/domain/period'
 
 const KEY = 'finanza-demo'
-
-const localToday = (): string => {
-  const d = new Date()
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
-}
 
 /**
  * Datos de demostración para el periodo actual (fechas relativas a hoy):

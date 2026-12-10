@@ -3,7 +3,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { ChevronLeft, ChevronRight, Settings } from 'lucide-react'
-import { getPeriod, shiftPeriod } from '@/domain/period'
+import { getPeriod, localToday, shiftPeriod } from '@/domain/period'
 import type { ISODate } from '@/domain/types'
 import { useBudget, useFinanceData } from '@/data/use-finance'
 import { CATEGORY_COLORS } from '@/ui/icons/palette'
@@ -12,12 +12,6 @@ import { ProgressBar } from '@/ui/components/ProgressBar'
 import { MoneyText } from '@/ui/components/MoneyText'
 import { CategoryChip } from '@/ui/components/CategoryChip'
 import { useDistribute } from '../distribute-context'
-
-const localToday = (): ISODate => {
-  const d = new Date()
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
-}
 
 function monthLabel(start: ISODate, lang: string): string {
   const [y, m] = start.split('-').map(Number)

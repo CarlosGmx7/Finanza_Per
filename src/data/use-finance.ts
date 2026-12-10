@@ -2,6 +2,7 @@
 import { useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient, type UseMutationResult, type UseQueryResult } from '@tanstack/react-query'
 import { computeBudget, type BudgetSnapshot } from '@/domain/budget'
+import { localToday } from '@/domain/period'
 import type { ISODate } from '@/domain/types'
 import { getRepo, type FinanceData, type FinanceRepo } from './repo'
 
@@ -11,12 +12,6 @@ const KEY = ['finance'] as const
 
 export function useFinanceData(): UseQueryResult<FinanceData> {
   return useQuery({ queryKey: KEY, queryFn: () => getRepo().loadAll() })
-}
-
-const localToday = (): ISODate => {
-  const d = new Date()
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
 export function useBudget(viewDate?: ISODate): BudgetSnapshot | undefined {

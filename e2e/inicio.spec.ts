@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { seedDemo } from './fixtures'
+import { demoData, seedDemo } from './fixtures'
 
 test('Inicio muestra Disponible, categorías y próximos pagos', async ({ page }) => {
   await seedDemo(page)
@@ -25,7 +25,7 @@ test('el selector de mes cambia el periodo visto', async ({ page }) => {
   const current = await label.textContent()
   await page.getByRole('button', { name: 'Mes anterior' }).click()
   await expect(label).not.toHaveText(current!)
-  await expect(page.getByTestId('disponible')).toHaveText(/\$\s?0/)
+  await expect(page.getByTestId('disponible')).toHaveText(/^\$\s?0$/)
   await page.getByRole('button', { name: 'Mes siguiente' }).click()
   await expect(label).toHaveText(current!)
 })
@@ -53,4 +53,19 @@ test('estado vacío amable cuando no hay nada repartido', async ({ page }) => {
   await seedDemo(page, { allocations: [], transactions: [] })
   await page.goto('/inicio')
   await expect(page.getByText('Aún no hay nada repartido')).toBeVisible()
+})
+
+test('muestra "Por pagar" en un fijo vencido', async ({ page }) => {
+  const base = demoData()
+  await seedDemo(page, { fixedPayments: [{ ...base.fixedPayments[0], dayOfMonth: 1 }] })
+  await page.goto('/inicio')
+  await expect(page.getByTestId('fixed-Spotify')).toContainText('Por pagar')
+})
+
+test('oculta Repartir ingreso cuando Por asignar no es positivo', async ({ page }) => {
+  const ingreso = demoData().transactions[0]
+  await seedDemo(page, { transactions: [{ ...ingreso, amount: 350000 }] })
+  await page.goto('/inicio')
+  await expect(page.getByTestId('por-asignar')).toHaveText(/^\$\s?0$/)
+  await expect(page.getByRole('button', { name: 'Repartir ingreso' })).toHaveCount(0)
 })
