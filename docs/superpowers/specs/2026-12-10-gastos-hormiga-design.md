@@ -1,5 +1,7 @@
 # Gastos hormiga — diseño corto
 
+**Estado:** aprobado por Carlos (2026-12-10).
+
 ## Por qué
 Carlos quiere ver los gastos pequeños e inesperados que se le escapan (café, snacks, domicilios…) y saber en qué se le va más plata con ellos, en una pestaña aparte con gráfica, y poder registrarlos fácil.
 
