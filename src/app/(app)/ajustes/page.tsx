@@ -22,6 +22,7 @@ export default function AjustesPage() {
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 p-4 pb-28 md:p-8">
       <h1 className="text-2xl font-semibold">{t('title')}</h1>
       <SettingsSection id="categories-title" title={t('categoriesTitle')}>{link('/ajustes/categorias', t('categoriesLink'))}</SettingsSection>
+      <SettingsSection id="ants-title" title={t('antsTitle')}>{link('/ajustes/hormiga', t('antsLink'))}</SettingsSection>
       <SettingsSection id="fixed-title" title={t('fixedTitle')}>{link('/ajustes/pagos-fijos', t('fixedLink'))}</SettingsSection>
       <IncomeTypesSection />
       <DebtsSection />

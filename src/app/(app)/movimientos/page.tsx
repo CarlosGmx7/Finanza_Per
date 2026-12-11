@@ -7,6 +7,7 @@ import { useFinanceData } from '@/data/use-finance'
 import { CATEGORY_COLORS } from '@/ui/icons/palette'
 import { Card } from '@/ui/components/Card'
 import { CategoryChip } from '@/ui/components/CategoryChip'
+import { FALLBACK_ICON, ICON_REGISTRY } from '@/ui/icons/registry'
 import { MoneyText } from '@/ui/components/MoneyText'
 import { MonthSelector } from '@/ui/components/MonthSelector'
 import { EditSheet } from './edit-sheet'
@@ -35,6 +36,7 @@ const GREEN = CATEGORY_COLORS[0]
 
 export default function MovimientosPage() {
   const t = useTranslations('movements')
+  const ta = useTranslations('ants')
   const lang = useLocale()
   const { data } = useFinanceData()
   const [offset, setOffset] = useState(0)
@@ -48,6 +50,7 @@ export default function MovimientosPage() {
   const period = shiftPeriod(getPeriod(today, msd), msd, offset)
   const catById = new Map(data.categories.map((c) => [c.id, c]))
   const incomeById = new Map(data.incomeTypes.map((i) => [i.id, i]))
+  const antById = new Map(data.antTypes.map((a) => [a.id, a]))
   const fixedById = new Map(data.fixedPayments.map((f) => [f.id, f]))
   const debtById = new Map(data.debts.map((d) => [d.id, d]))
 
@@ -130,6 +133,15 @@ export default function MovimientosPage() {
                       <span className="block truncate text-sm font-medium">{d.name}</span>
                       {tx.note && <span className="block truncate text-xs text-muted">{tx.note}</span>}
                     </span>
+                    {tx.kind === 'gasto' && tx.antTypeId && (() => {
+                      const a = antById.get(tx.antTypeId)
+                      const Icon = ICON_REGISTRY[a?.icon ?? ''] ?? FALLBACK_ICON
+                      return (
+                        <span role="img" aria-label={a ? ta('indicator', { name: a.name }) : ta('indicatorUnknown')} className="shrink-0 text-muted">
+                          <Icon size={16} aria-hidden="true" />
+                        </span>
+                      )
+                    })()}
                     <span className={`shrink-0 text-sm font-medium ${positive ? 'text-accent' : ''}`}>
                       {positive && '+'}
                       <MoneyText amount={tx.amount} />

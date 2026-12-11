@@ -332,7 +332,9 @@
     "deleteWord": "BORRAR",
     "deleteTypeLabel": "Escribe BORRAR para confirmar",
     "deleteConfirm": "Borrar todo",
-    "deleting": "Borrando..."
+    "deleting": "Borrando...",
+    "antsTitle": "Gastos hormiga",
+    "antsLink": "Tipos de hormiga"
   },
   "categoriesPage": {
     "title": "Categorías",
@@ -381,5 +383,37 @@
     "indigo": "Índigo",
     "pizarra": "Pizarra",
     "esmeralda": "Esmeralda"
+  },
+  "ants": {
+    "switch": "Gasto hormiga",
+    "types": "Tipo de gasto hormiga",
+    "noTypes": "Aún no tienes tipos de hormiga.",
+    "seed": "Crear tipos sugeridos",
+    "seeding": "Creando...",
+    "manage": "Administrar tipos",
+    "indicator": "Gasto hormiga: {name}",
+    "indicatorUnknown": "Gasto hormiga",
+    "title": "Tipos de hormiga",
+    "back": "Volver a Ajustes",
+    "add": "Nuevo tipo",
+    "empty": "Aún no tienes tipos de hormiga.",
+    "newTitle": "Nuevo tipo de hormiga",
+    "editTitle": "Editar tipo de hormiga",
+    "edit": "Editar {name}",
+    "moveUp": "Subir {name}",
+    "moveDown": "Bajar {name}",
+    "name": "Nombre",
+    "namePlaceholder": "Café, Snacks...",
+    "icon": "Ícono",
+    "color": "Color",
+    "save": "Guardar",
+    "saving": "Guardando...",
+    "error": "No pudimos completar la acción. Inténtalo de nuevo.",
+    "delete": "Eliminar",
+    "deleteAsk": "¿Eliminar este tipo? Si tiene gastos, se archiva y se conserva su historial.",
+    "deleteConfirm": "Sí, eliminar",
+    "cancel": "Cancelar",
+    "archived": "Archivados",
+    "restore": "Restaurar"
   }
 }

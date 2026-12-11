@@ -7,6 +7,7 @@ import { localToday } from '@/domain/period'
 import type { Transaction } from '@/domain/types'
 import { useFinanceData, useFinanceMutation } from '@/data/use-finance'
 import { AmountInput } from '@/ui/components/AmountInput'
+import { AntField } from '@/ui/components/AntField'
 import { Sheet } from '@/ui/components/Sheet'
 
 export function EditSheet({ tx, onClose }: { tx: Transaction; onClose: () => void }) {
@@ -16,6 +17,8 @@ export function EditSheet({ tx, onClose }: { tx: Transaction; onClose: () => voi
   const [date, setDate] = useState(tx.date)
   const [note, setNote] = useState(tx.note ?? '')
   const [categoryId, setCategoryId] = useState(tx.kind === 'gasto' ? tx.categoryId : '')
+  const [antTypeId, setAntTypeId] = useState<string | null>(tx.kind === 'gasto' ? (tx.antTypeId ?? null) : null)
+  const [ant, setAnt] = useState(tx.kind === 'gasto' && !!tx.antTypeId)
   const [incomeTypeId, setIncomeTypeId] = useState(tx.kind === 'ingreso' ? tx.incomeTypeId : '')
   const [confirming, setConfirming] = useState(false)
   const busy = useRef(false)
@@ -28,7 +31,7 @@ export function EditSheet({ tx, onClose }: { tx: Transaction; onClose: () => voi
   const today = localToday()
   // Un ingreso no puede pasar a una fecha futura (no contaría en Por asignar hasta ese día).
   const futureIncome = tx.kind === 'ingreso' && date > today && date !== tx.date
-  const canSave = amount > 0 && !!date && !pending && !futureIncome && (tx.kind !== 'gasto' || !!categoryId) && (tx.kind !== 'ingreso' || !!incomeTypeId)
+  const canSave = amount > 0 && !!date && !pending && !futureIncome && (tx.kind !== 'gasto' || (!!categoryId && (!ant || !!antTypeId))) && (tx.kind !== 'ingreso' || !!incomeTypeId)
   const hasNote = tx.kind !== 'saldo_inicial'
 
   const run = async (action: () => Promise<unknown>) => {
@@ -48,7 +51,7 @@ export function EditSheet({ tx, onClose }: { tx: Transaction; onClose: () => voi
     if (!canSave) return
     const noteValue = note.trim() || null
     const base = { ...tx, amount, date, note: hasNote ? noteValue : tx.note }
-    const next: Transaction = tx.kind === 'gasto' ? { ...base, kind: 'gasto', categoryId } as Transaction : tx.kind === 'ingreso' ? { ...base, kind: 'ingreso', incomeTypeId } as Transaction : tx.kind === 'pago_fijo' ? rebalanceFixedPayment({ ...tx, date, note: noteValue }, amount, !!data.fixedPayments.find((f) => f.id === tx.fixedPaymentId)?.debtId) : (base as Transaction)
+    const next: Transaction = tx.kind === 'gasto' ? { ...base, kind: 'gasto', categoryId, antTypeId: ant ? antTypeId : null } as Transaction : tx.kind === 'ingreso' ? { ...base, kind: 'ingreso', incomeTypeId } as Transaction : tx.kind === 'pago_fijo' ? rebalanceFixedPayment({ ...tx, date, note: noteValue }, amount, !!data.fixedPayments.find((f) => f.id === tx.fixedPaymentId)?.debtId) : (base as Transaction)
     return run(() => update.mutateAsync(next))
   }
 
@@ -68,6 +71,18 @@ export function EditSheet({ tx, onClose }: { tx: Transaction; onClose: () => voi
               {data.categories.filter((c) => !c.archived || c.id === categoryId).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </label>
+        )}
+        {tx.kind === 'gasto' && (
+          <AntField
+            types={data.antTypes}
+            on={ant}
+            value={antTypeId}
+            onToggle={(on) => {
+              setAnt(on)
+              if (!on) setAntTypeId(null)
+            }}
+            onChange={setAntTypeId}
+          />
         )}
         {tx.kind === 'ingreso' && (
           <label className="flex flex-col gap-1 text-xs text-muted">

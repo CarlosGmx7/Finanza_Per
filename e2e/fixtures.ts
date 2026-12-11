@@ -10,6 +10,12 @@ const KEY = 'finanza-demo'
  * Disponible 180.000 (Comida 150.000 + Ocio 5.000 + Transporte 25.000), Ocio en "alerta",
  * Por asignar 650.000 y un pago fijo (Spotify) pendiente.
  */
+/** Tipos de hormiga demo (ids estables) para las pruebas del flujo hormiga. */
+export const DEMO_ANT_TYPES = [
+  { id: 'ant-cafe', name: 'Café', icon: 'Coffee', color: '#F59E0B', sortOrder: 0, archived: false },
+  { id: 'ant-snacks', name: 'Snacks', icon: 'Cookie', color: '#F97316', sortOrder: 1, archived: false },
+]
+
 export function demoData(overrides: Partial<FinanceData> = {}): FinanceData {
   const profile = { ...DEFAULT_PROFILE, displayName: 'Carlos', currency: 'COP' as const, locale: 'es-CO', monthStartDay: 1, onboarded: true }
   const start = getPeriod(localToday(), profile.monthStartDay).start

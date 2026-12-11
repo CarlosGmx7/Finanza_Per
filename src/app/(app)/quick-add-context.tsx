@@ -4,7 +4,8 @@ import { QuickAddSheet } from './quick-add'
 
 export type QuickAddKind = 'gasto' | 'ingreso'
 export interface QuickAdd {
-  open(kind?: QuickAddKind): void
+  /** `ant: true` abre en gasto con el interruptor "Gasto hormiga" encendido. */
+  open(kind?: QuickAddKind, opts?: { ant?: boolean }): void
 }
 
 const QuickAddContext = createContext<QuickAdd>({ open: () => {} })
@@ -12,13 +13,13 @@ const QuickAddContext = createContext<QuickAdd>({ open: () => {} })
 export const useQuickAdd = () => useContext(QuickAddContext)
 
 export function QuickAddProvider({ children }: { children: ReactNode }) {
-  const [kind, setKind] = useState<QuickAddKind | null>(null)
-  const open = useCallback((k: QuickAddKind = 'gasto') => setKind(k), [])
+  const [state, setState] = useState<{ kind: QuickAddKind; ant: boolean } | null>(null)
+  const open = useCallback((k: QuickAddKind = 'gasto', opts?: { ant?: boolean }) => setState({ kind: opts?.ant ? 'gasto' : k, ant: !!opts?.ant }), [])
   const value = useMemo<QuickAdd>(() => ({ open }), [open])
   return (
     <QuickAddContext.Provider value={value}>
       {children}
-      {kind && <QuickAddSheet initialKind={kind} onClose={() => setKind(null)} />}
+      {state && <QuickAddSheet initialKind={state.kind} initialAnt={state.ant} onClose={() => setState(null)} />}
     </QuickAddContext.Provider>
   )
 }

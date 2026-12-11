@@ -6,18 +6,21 @@ import { localToday } from '@/domain/period'
 import { useFinanceData, useFinanceMutation } from '@/data/use-finance'
 import { CATEGORY_COLORS } from '@/ui/icons/palette'
 import { CategoryChip } from '@/ui/components/CategoryChip'
+import { AntField } from '@/ui/components/AntField'
 import { Keypad } from '@/ui/components/Keypad'
 import { Sheet } from '@/ui/components/Sheet'
 import { useDistribute } from './distribute-context'
 import type { QuickAddKind } from './quick-add-context'
 
-export function QuickAddSheet({ initialKind, onClose }: { initialKind: QuickAddKind; onClose: () => void }) {
+export function QuickAddSheet({ initialKind, initialAnt = false, onClose }: { initialKind: QuickAddKind; initialAnt?: boolean; onClose: () => void }) {
   const t = useTranslations('quickAdd')
   const { data } = useFinanceData()
   const distribute = useDistribute()
   const [kind, setKind] = useState<QuickAddKind>(initialKind)
   const [digits, setDigits] = useState('')
   const [categoryId, setCategoryId] = useState<string | null>(null)
+  const [ant, setAnt] = useState(initialAnt)
+  const [antTypeId, setAntTypeId] = useState<string | null>(null)
   const [incomeTypeId, setIncomeTypeId] = useState<string | null>(null)
   const [date, setDate] = useState(localToday())
   const [note, setNote] = useState('')
@@ -33,7 +36,8 @@ export function QuickAddSheet({ initialKind, onClose }: { initialKind: QuickAddK
   const today = localToday()
   // Un ingreso con fecha futura no se puede repartir todavía: se registra el día que llega.
   const futureIncome = kind === 'ingreso' && date > today
-  const canSave = amount > 0 && !!chosen && !!date && !futureIncome && !save.isPending
+  const antOn = kind === 'gasto' && ant
+  const canSave = amount > 0 && !!chosen && (!antOn || !!antTypeId) && !!date && !futureIncome && !save.isPending
 
   const submit = async () => {
     if (!canSave || submitting.current) return
@@ -41,7 +45,7 @@ export function QuickAddSheet({ initialKind, onClose }: { initialKind: QuickAddK
     const noteValue = note.trim() || null
     try {
       if (kind === 'gasto') {
-        await save.mutateAsync({ kind: 'gasto', date, amount, categoryId: categoryId!, note: noteValue })
+        await save.mutateAsync({ kind: 'gasto', date, amount, categoryId: categoryId!, antTypeId: antOn ? antTypeId : null, note: noteValue })
         onClose()
       } else {
         await save.mutateAsync({ kind: 'ingreso', date, amount, incomeTypeId: incomeTypeId!, note: noteValue })
@@ -60,7 +64,12 @@ export function QuickAddSheet({ initialKind, onClose }: { initialKind: QuickAddK
     <button
       type="button"
       aria-pressed={kind === k}
-      onClick={() => setKind(k)}
+      onClick={() => {
+        if (k === kind) return
+        setKind(k)
+        setAnt(false)
+        setAntTypeId(null)
+      }}
       className={`flex-1 rounded-lg py-2 text-sm font-medium ${kind === k ? 'bg-card text-text shadow-[var(--shadow-card)]' : 'text-muted'}`}
     >
       {label}
@@ -101,6 +110,19 @@ export function QuickAddSheet({ initialKind, onClose }: { initialKind: QuickAddK
               })
             : data.incomeTypes.map((i) => chip(i.id, incomeTypeId === i.id, () => setIncomeTypeId(i.id), i.name))}
         </div>
+
+        {kind === 'gasto' && (
+          <AntField
+            types={data.antTypes}
+            on={ant}
+            value={antTypeId}
+            onToggle={(on) => {
+              setAnt(on)
+              if (!on) setAntTypeId(null)
+            }}
+            onChange={setAntTypeId}
+          />
+        )}
 
         <div className="flex gap-2">
           <label className="flex flex-1 flex-col gap-1 text-xs text-muted">
