@@ -77,6 +77,7 @@
     "movements": "Movimientos",
     "debts": "Deudas",
     "summary": "Resumen",
+    "ants": "Hormiga",
     "settings": "Ajustes",
     "add": "Registrar"
   },
@@ -414,6 +415,20 @@
     "deleteConfirm": "Sí, eliminar",
     "cancel": "Cancelar",
     "archived": "Archivados",
-    "restore": "Restaurar"
+    "restore": "Restaurar",
+    "pageTitle": "Hormiga",
+    "addExpense": "Agregar gasto hormiga",
+    "totalLabel": "Gasto hormiga del mes",
+    "countLabel": "{n, plural, one {# gasto} other {# gastos}}",
+    "changeUp": "más que el mes anterior",
+    "changeDown": "menos que el mes anterior",
+    "changeSame": "Igual que el mes anterior",
+    "noPrev": "Sin datos del mes anterior",
+    "byTypeTitle": "Por tipo",
+    "listTitle": "Gastos del mes",
+    "emptyMonth": "No hay gastos hormiga en este mes.",
+    "lessThanOne": "<1%",
+    "unknownType": "Sin tipo",
+    "noTypesTitle": "Empieza a seguir tus gastos hormiga"
   }
 }
