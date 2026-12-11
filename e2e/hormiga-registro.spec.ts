@@ -60,8 +60,9 @@ test('el interruptor hormiga solo existe para gasto y exige un tipo', async ({ p
   await edit.getByRole('button', { name: 'Guardar' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByRole('img', { name: /Gasto hormiga/ })).toHaveCount(0)
-  const gastos = (await stored(page)).transactions.filter((t: { kind: string }) => t.kind === 'gasto')
-  expect(gastos.every((t: { antTypeId?: string | null }) => !t.antTypeId)).toBe(true)
+  // La hoja de edición no cambia el tipo de movimiento: "editar a ingreso" se cubre con el cambio de tipo en el registro rápido.
+  const edited = (await stored(page)).transactions.find((t: { amount: number; kind: string }) => t.kind === 'gasto' && t.amount === 5000)
+  expect(edited.antTypeId ?? null).toBeNull()
 })
 
 test('cambiar a ingreso o apagar el interruptor deja el gasto sin tipo', async ({ page }) => {
@@ -159,4 +160,35 @@ test('administrar tipos: crear Chicles y eliminar uno usado lo archiva', async (
   await dialog.getByRole('switch', { name: 'Gasto hormiga' }).click()
   await expect(dialog.getByRole('radio', { name: 'Snacks' })).toHaveCount(0)
   await expect(dialog.getByRole('radio', { name: 'Chicles' })).toBeVisible()
+})
+
+test('editar solo monto o nota conserva el tipo archivado', async ({ page }) => {
+  const start = getPeriod(localToday(), 1).start
+  const base = demoData()
+  await seedDemo(page, {
+    antTypes: [...DEMO_ANT_TYPES, { id: 'ant-old', name: 'Chicles', icon: 'Cookie', color: '#F97316', sortOrder: 2, archived: true }],
+    transactions: [...base.transactions, { id: 'tx-ant', kind: 'gasto', date: start, amount: 2000, categoryId: 'cat-Comida', antTypeId: 'ant-old', note: null }],
+  })
+  await page.goto('/movimientos')
+  await page.getByTestId('tx-gasto').filter({ has: page.getByRole('img', { name: 'Gasto hormiga: Chicles' }) }).click()
+  const edit = page.getByRole('dialog', { name: 'Editar movimiento' })
+  await edit.getByLabel('Nota (opcional)').fill('dulces')
+  await edit.getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('img', { name: 'Gasto hormiga: Chicles' })).toBeVisible()
+  const tx = (await stored(page)).transactions.find((t: { id: string }) => t.id === 'tx-ant')
+  expect(tx.antTypeId).toBe('ant-old')
+  expect(tx.note).toBe('dulces')
+})
+
+test('con el interruptor encendido, Guardar y los tipos son alcanzables en 390x844', async ({ page }) => {
+  await seedDemo(page, { antTypes: DEMO_ANT_TYPES })
+  const dialog = await openQuickAdd(page)
+  await dialog.getByRole('switch', { name: 'Gasto hormiga' }).click()
+  // La hoja ya hacía scroll (max 92vh); con los tipos visibles todo sigue alcanzable.
+  for (const name of ['Café', 'Guardar']) {
+    const el = dialog.getByRole(name === 'Café' ? 'radio' : 'button', { name })
+    await el.scrollIntoViewIfNeeded()
+    await expect(el).toBeInViewport()
+  }
 })

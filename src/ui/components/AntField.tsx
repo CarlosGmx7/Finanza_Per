@@ -31,19 +31,12 @@ export function AntField({ types, on, value, onToggle, onChange }: { types: AntT
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex min-h-11 items-center justify-between gap-3">
-        <span id="ant-switch-label" className="text-sm font-medium">{t('switch')}</span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={on}
-          aria-labelledby="ant-switch-label"
-          onClick={() => onToggle(!on)}
-          className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? 'bg-accent' : 'bg-border'}`}
-        >
-          <span aria-hidden="true" className={`absolute top-0.5 size-6 rounded-full bg-white shadow transition-all ${on ? 'left-[22px]' : 'left-0.5'}`} />
-        </button>
-      </div>
+      <button type="button" role="switch" aria-checked={on} onClick={() => onToggle(!on)} className="flex min-h-11 w-full items-center justify-between gap-3 text-left">
+        <span className="text-sm font-medium">{t('switch')}</span>
+        <span aria-hidden="true" className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? 'bg-accent' : 'bg-border'}`}>
+          <span className={`absolute top-0.5 size-6 rounded-full bg-white shadow transition-all ${on ? 'left-[22px]' : 'left-0.5'}`} />
+        </span>
+      </button>
       {on &&
         (hasTypes ? (
           <AntTypeChips types={types} value={value} onChange={onChange} />

@@ -396,7 +396,7 @@
     "title": "Tipos de hormiga",
     "back": "Volver a Ajustes",
     "add": "Nuevo tipo",
-    "empty": "Aún no tienes tipos de hormiga.",
+    "empty": "Aún no tienes tipos. Crea el primero con \"Nuevo tipo\".",
     "newTitle": "Nuevo tipo de hormiga",
     "editTitle": "Editar tipo de hormiga",
     "edit": "Editar {name}",

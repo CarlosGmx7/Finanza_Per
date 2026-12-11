@@ -5,9 +5,9 @@ import { getPeriod, inPeriod, localToday, shiftPeriod } from '@/domain/period'
 import type { ISODate, Transaction } from '@/domain/types'
 import { useFinanceData } from '@/data/use-finance'
 import { CATEGORY_COLORS } from '@/ui/icons/palette'
+import { AntIndicator } from '@/ui/components/AntIndicator'
 import { Card } from '@/ui/components/Card'
 import { CategoryChip } from '@/ui/components/CategoryChip'
-import { FALLBACK_ICON, ICON_REGISTRY } from '@/ui/icons/registry'
 import { MoneyText } from '@/ui/components/MoneyText'
 import { MonthSelector } from '@/ui/components/MonthSelector'
 import { EditSheet } from './edit-sheet'
@@ -36,7 +36,6 @@ const GREEN = CATEGORY_COLORS[0]
 
 export default function MovimientosPage() {
   const t = useTranslations('movements')
-  const ta = useTranslations('ants')
   const lang = useLocale()
   const { data } = useFinanceData()
   const [offset, setOffset] = useState(0)
@@ -133,15 +132,7 @@ export default function MovimientosPage() {
                       <span className="block truncate text-sm font-medium">{d.name}</span>
                       {tx.note && <span className="block truncate text-xs text-muted">{tx.note}</span>}
                     </span>
-                    {tx.kind === 'gasto' && tx.antTypeId && (() => {
-                      const a = antById.get(tx.antTypeId)
-                      const Icon = ICON_REGISTRY[a?.icon ?? ''] ?? FALLBACK_ICON
-                      return (
-                        <span role="img" aria-label={a ? ta('indicator', { name: a.name }) : ta('indicatorUnknown')} className="shrink-0 text-muted">
-                          <Icon size={16} aria-hidden="true" />
-                        </span>
-                      )
-                    })()}
+                    {tx.kind === 'gasto' && tx.antTypeId && <AntIndicator type={antById.get(tx.antTypeId)} />}
                     <span className={`shrink-0 text-sm font-medium ${positive ? 'text-accent' : ''}`}>
                       {positive && '+'}
                       <MoneyText amount={tx.amount} />
