@@ -119,7 +119,7 @@ test('un gasto hormiga con tipo archivado conserva su indicador y se puede cambi
   await page.getByTestId('tx-gasto').filter({ has: page.getByRole('img', { name: 'Gasto hormiga: Chicles' }) }).click()
   const edit = page.getByRole('dialog', { name: 'Editar movimiento' })
   const group = edit.getByRole('radiogroup', { name: 'Tipo de gasto hormiga' })
-  await expect(group.getByRole('radio', { name: 'Chicles' })).toHaveCount(0)
+  await expect(group.getByRole('radio', { name: 'Chicles' })).toHaveAttribute('aria-checked', 'true')
   await group.getByRole('radio', { name: 'Snacks' }).click()
   await edit.getByRole('button', { name: 'Guardar' }).click()
   await expect(page.getByRole('img', { name: 'Gasto hormiga: Snacks' })).toBeVisible()

@@ -16,6 +16,7 @@ export function AntField({ types, on, value, onToggle, onChange }: { types: AntT
   const busy = useRef(false)
   const seed = useFinanceMutation<void>((repo) => repo.seedAntTypes())
   const hasTypes = types.some((a) => !a.archived)
+  const noneAtAll = types.length === 0
 
   const doSeed = async () => {
     if (busy.current) return
@@ -42,11 +43,13 @@ export function AntField({ types, on, value, onToggle, onChange }: { types: AntT
           <AntTypeChips types={types} value={value} onChange={onChange} />
         ) : (
           <div className="flex flex-col gap-2 rounded-xl bg-bg p-3">
-            <p className="text-sm text-muted">{t('noTypes')}</p>
+            <p className="text-sm text-muted">{noneAtAll ? t('noTypes') : t('allArchived')}</p>
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" disabled={seed.isPending} onClick={doSeed} className="min-h-11 rounded-xl bg-accent px-4 text-sm font-semibold text-white disabled:opacity-40">
-                {seed.isPending ? t('seeding') : t('seed')}
-              </button>
+              {noneAtAll && (
+                <button type="button" disabled={seed.isPending} onClick={doSeed} className="min-h-11 rounded-xl bg-accent px-4 text-sm font-semibold text-white disabled:opacity-40">
+                  {seed.isPending ? t('seeding') : t('seed')}
+                </button>
+              )}
               <Link href="/ajustes/hormiga" className="flex min-h-11 items-center px-2 text-sm font-medium text-accent">{t('manage')}</Link>
             </div>
             {seed.isError && <p role="alert" className="text-sm text-danger">{t('error')}</p>}

@@ -389,6 +389,7 @@
     "switch": "Gasto hormiga",
     "types": "Tipo de gasto hormiga",
     "noTypes": "Aún no tienes tipos de hormiga.",
+    "allArchived": "Todos tus tipos están archivados. Restaura uno o crea uno nuevo.",
     "seed": "Crear tipos sugeridos",
     "seeding": "Creando...",
     "manage": "Administrar tipos",

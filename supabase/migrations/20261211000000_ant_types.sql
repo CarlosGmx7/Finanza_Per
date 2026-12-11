@@ -24,3 +24,4 @@ alter table public.transactions
   add foreign key (ant_type_id, user_id) references public.ant_types (id, user_id) on delete restrict;
 alter table public.transactions
   add constraint transactions_ant_type_only_gasto check (ant_type_id is null or kind = 'gasto');
+create index on public.transactions (ant_type_id, user_id) where ant_type_id is not null;

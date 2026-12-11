@@ -1,5 +1,6 @@
 'use client'
 import { useRef, useState } from 'react'
+import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { ArrowDown, ArrowUp, Plus } from 'lucide-react'
 import { buildAntSummary } from '@/domain/ants'
@@ -61,10 +62,11 @@ export default function HormigaPage() {
         <Card className="flex flex-col gap-3">
           <h2 className="text-base font-semibold">{t('noTypesTitle')}</h2>
           <p className="text-sm text-muted">{t('noTypes')}</p>
-          <div>
+          <div className="flex flex-wrap items-center gap-2">
             <button type="button" disabled={seed.isPending} onClick={doSeed} className="min-h-11 rounded-xl bg-accent px-4 text-sm font-semibold text-white disabled:opacity-40">
               {seed.isPending ? t('seeding') : t('seed')}
             </button>
+            <Link href="/ajustes/hormiga" className="flex min-h-11 items-center px-2 text-sm font-medium text-accent">{t('manage')}</Link>
           </div>
           {seed.isError && <p role="alert" className="text-sm text-danger">{t('error')}</p>}
         </Card>
@@ -83,7 +85,7 @@ export default function HormigaPage() {
                 ) : (
                   <>
                     {change > 0 ? <ArrowUp size={16} aria-hidden="true" /> : <ArrowDown size={16} aria-hidden="true" />}
-                    {change > 0 ? '+' : '-'}{pctText(change)}
+                    {pctText(change)}
                     <span className="text-muted">{change > 0 ? t('changeUp') : t('changeDown')}</span>
                   </>
                 )}
@@ -95,6 +97,7 @@ export default function HormigaPage() {
             <Plus size={18} aria-hidden="true" />
             {t('addExpense')}
           </button>
+          <Link href="/ajustes/hormiga" className="-mt-2 flex min-h-11 items-center justify-center text-sm font-medium text-accent">{t('manage')}</Link>
 
           {summary.count === 0 ? (
             <Card><p className="text-sm text-muted">{t('emptyMonth')}</p></Card>

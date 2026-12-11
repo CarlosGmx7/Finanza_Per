@@ -21,7 +21,7 @@ export function AppNav({ onAdd }: { onAdd: () => void }) {
 
   const [home, movements, ants, debts, summary] = ITEMS
   const mobileLink = ({ href, key, Icon }: (typeof ITEMS)[number]) => (
-    <Link key={href} href={href} aria-current={active(href) ? 'page' : undefined} className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-[10px] ${active(href) ? 'text-accent' : 'text-muted'}`}>
+    <Link key={href} href={href} aria-current={active(href) ? 'page' : undefined} className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-[10px] tracking-tight min-[390px]:text-[11px] min-[430px]:text-xs ${active(href) ? 'text-accent' : 'text-muted'}`}>
       <Icon size={22} aria-hidden="true" />
       {t(key)}
     </Link>
@@ -32,8 +32,8 @@ export function AppNav({ onAdd }: { onAdd: () => void }) {
       <nav aria-label={t('label')} data-testid="bottom-bar" className="fixed inset-x-0 bottom-0 z-30 flex items-end border-t border-border bg-card px-0 pb-[env(safe-area-inset-bottom)] md:hidden">
         {mobileLink(home)}
         {mobileLink(movements)}
-        <div className="flex w-12 shrink-0 justify-center">
-          <button type="button" aria-label={t('add')} onClick={() => onAdd()} className="-mt-5 flex size-14 items-center justify-center rounded-full bg-accent text-white shadow-[var(--shadow-card)]">
+        <div className="flex w-14 shrink-0 justify-center">
+          <button type="button" aria-label={t('add')} onClick={() => onAdd()} className="-mt-5 flex size-14 shrink-0 items-center justify-center rounded-full bg-accent text-white shadow-[var(--shadow-card)]">
             <Plus size={28} aria-hidden="true" />
           </button>
         </div>

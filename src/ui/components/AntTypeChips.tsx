@@ -9,7 +9,7 @@ const darkOf = (color: string) => CATEGORY_COLORS.find((x) => x.light === color)
 /** Selector de tipo de hormiga (radiogroup). Solo muestra tipos no archivados, en `sortOrder`. */
 export function AntTypeChips({ types, value, onChange }: { types: AntType[]; value: Id | null; onChange: (id: Id) => void }) {
   const t = useTranslations('ants')
-  const list = types.filter((a) => !a.archived).sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
+  const list = types.filter((a) => !a.archived || a.id === value).sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
   return (
     <div role="radiogroup" aria-label={t('types')} className="flex flex-wrap gap-2">
       {list.map((a) => {
