@@ -9,6 +9,8 @@ import { useBudget, useFinanceData } from '@/data/use-finance'
 import { CATEGORY_COLORS } from '@/ui/icons/palette'
 import { Card } from '@/ui/components/Card'
 import { ProgressBar } from '@/ui/components/ProgressBar'
+import { FreeRing } from '@/ui/components/FreeRing'
+import { PageHeader } from '@/ui/components/PageHeader'
 import { MoneyText } from '@/ui/components/MoneyText'
 import { CategoryChip } from '@/ui/components/CategoryChip'
 import { MonthSelector } from '@/ui/components/MonthSelector'
@@ -43,33 +45,35 @@ export default function InicioPage() {
   const freePct = Math.round(budget.libreRatio * 100)
 
   const distributeButton = (
-    <button type="button" onClick={() => distribute.open()} className="rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent">
+    <button type="button" onClick={() => distribute.open()} className="min-h-11 rounded-full bg-accent px-5 text-sm font-semibold text-on-accent">
       {t('distribute')}
     </button>
   )
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-4 md:p-8">
-      <header className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">{t('greeting', { name: displayName })}</h1>
-        <div className="flex items-center gap-1">
-          <MonthSelector start={budget.period.start} onShift={(d) => setOffset((o) => o + d)} />
-          <Link href="/ajustes" aria-label={t('settings')} className="ml-1 rounded-full p-2 text-muted md:hidden">
-            <Settings size={20} aria-hidden="true" />
-          </Link>
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 pb-4 md:px-8">
+      <PageHeader
+        title={t('greeting', { name: displayName })}
+        actions={
+          <>
+            <MonthSelector start={budget.period.start} onShift={(d) => setOffset((o) => o + d)} onBand />
+            <Link href="/ajustes" aria-label={t('settings')} className="ml-1 flex size-11 items-center justify-center rounded-full text-white/85 md:hidden">
+              <Settings size={20} aria-hidden="true" />
+            </Link>
+          </>
+        }
+      >
+      <Card raised>
+        <div className="flex items-center gap-4">
+          <FreeRing ratio={budget.libreRatio} label={t('freePct', { pct: freePct })} />
+          <div className="min-w-0">
+            <p className="text-sm text-muted">{t('available')}</p>
+            <p className="text-4xl font-semibold">
+              <MoneyText amount={budget.disponible} negativeRed data-testid="disponible" />
+            </p>
+          </div>
         </div>
-      </header>
-
-      <Card>
-        <p className="text-sm text-muted">{t('available')}</p>
-        <p className="text-4xl font-semibold">
-          <MoneyText amount={budget.disponible} negativeRed data-testid="disponible" />
-        </p>
-        <div className="mt-3">
-          <ProgressBar value={budget.libreRatio} status={budget.disponible < 0 ? 'excedido' : 'ok'} label={t('available')} />
-          <p className="num mt-1 text-sm text-muted">{t('freePct', { pct: freePct })}</p>
-        </div>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-accent/10 p-3">
           <p className="text-sm">
             <span className="text-muted">{t('toAllocate')}</span>{' '}
             <MoneyText amount={budget.porAsignar} negativeRed className="font-semibold" data-testid="por-asignar" />
@@ -148,6 +152,7 @@ export default function InicioPage() {
           </Card>
         </section>
       </div>
+      </PageHeader>
       {paying && fixedById.get(paying) && <PayFixedSheet fixed={fixedById.get(paying)!} periodStart={budget.period.start} onClose={() => setPaying(null)} />}
       {moving && <MoveMoneySheet fromCategoryId={moving} onClose={() => setMoving(null)} />}
     </main>

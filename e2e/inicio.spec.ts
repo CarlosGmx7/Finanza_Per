@@ -93,3 +93,42 @@ test('barras con color de categoría y aviso en alerta', async ({ page }) => {
   await expect(ocio).toHaveAttribute('data-status', 'alerta')
   expect(await fill(ocio)).toBe('rgb(217, 119, 6)') // --warn claro
 })
+
+test('inicio: franja, anillo y pestaña activa', async ({ page }) => {
+  await seedDemo(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/inicio')
+  await expect(page.getByTestId('page-band')).toBeVisible()
+  await expect(page.getByTestId('free-ring')).toHaveAttribute('data-pct', '51') // 180.000 de 350.000 asignados
+  await expect(page.getByTestId('free-ring')).toHaveAttribute('aria-label', '51% libre')
+  await expect(page.getByTestId('bottom-bar').getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page')
+})
+
+test('anillo con disponible negativo queda en 0% y el monto en rojo', async ({ page }) => {
+  const tx = demoData().transactions
+  const start = tx[0].date
+  await seedDemo(page, { transactions: [...tx, { id: 'tx-big', kind: 'gasto', date: start, amount: 900000, categoryId: 'cat-Comida', note: null }] })
+  await page.goto('/inicio')
+  await expect(page.getByTestId('free-ring')).toHaveAttribute('data-pct', '0')
+  await expect(page.getByTestId('disponible')).toHaveClass(/text-danger/)
+})
+
+test('nombre largo y monto grande no se montan sobre el chip a 390px', async ({ page }) => {
+  const base = demoData()
+  const name = 'Mercado y cosas de la casa del mes'
+  const cats = base.categories.map((c) => (c.name === 'Comida' ? { ...c, name } : c))
+  const alloc = base.allocations.map((a) => (a.bucketId === 'cat-Comida' ? { ...a, amount: 12500000 } : a))
+  const tx = base.transactions.map((t) => (t.id === 'tx-ingreso' ? { ...t, amount: 30000000 } : t.id === 'tx-g1' ? { ...t, amount: 11000000 } : t))
+  await seedDemo(page, { categories: cats, allocations: alloc, transactions: tx })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/inicio')
+  const row = page.getByTestId(`cat-${name}`)
+  const nameEl = row.locator('span.truncate')
+  await expect(nameEl).toHaveText(name)
+  expect(await nameEl.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true)
+  const amount = row.locator('span.num.shrink-0')
+  const chip = row.locator('> :first-child')
+  const [n, a, c] = [await nameEl.boundingBox(), await amount.boundingBox(), await chip.boundingBox()]
+  expect(Math.abs(a!.y - n!.y)).toBeLessThanOrEqual(4)
+  expect(a!.x).toBeGreaterThanOrEqual(c!.x + c!.width)
+})
