@@ -15,6 +15,7 @@ import { Card } from '@/ui/components/Card'
 import { MoneyText } from '@/ui/components/MoneyText'
 import { ProgressBar } from '@/ui/components/ProgressBar'
 import { Sheet } from '@/ui/components/Sheet'
+import { PageHeader } from '@/ui/components/PageHeader'
 import { useMoney } from '@/ui/use-money'
 import { DebtForm } from '../debt-form'
 
@@ -164,12 +165,12 @@ export default function DebtDetailPage() {
 
   const debt = data.debts.find((d) => d.id === id)
   const back = (
-    <Link href="/deudas" className="flex min-h-11 items-center gap-1 text-sm text-muted">
+    <Link href="/deudas" className="flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm text-white">
       <ArrowLeft size={16} aria-hidden="true" />
       {t('back')}
     </Link>
   )
-  if (!debt) return <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4 md:p-8">{back}<p className="text-sm text-muted">{t('notFound')}</p></main>
+  if (!debt) return <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 pb-4 md:px-8"><PageHeader title={t('title')} back={back}><Card><p className="text-sm text-muted">{t('notFound')}</p></Card></PageHeader></main>
 
   const decimals = CURRENCIES[data.profile.currency].decimals
   const balance = debtBalance(debt, data.transactions, data.debtAdjustments, data.fixedPayments)
@@ -195,12 +196,11 @@ export default function DebtDetailPage() {
   const btn = 'min-h-11 flex-1 rounded-xl border border-border px-4 text-sm font-medium'
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4 md:p-8">
-      {back}
-      <Card className="flex flex-col gap-3">
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 pb-4 md:px-8">
+      <PageHeader title={debt.name} back={back}>
+      <Card raised className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
           <span className="min-w-0">
-            <h1 className="truncate text-2xl font-semibold">{debt.name}</h1>
             {debt.lender && <p className="text-sm text-muted">{t('detailLender', { lender: debt.lender })}</p>}
           </span>
           <MoneyText amount={balance} data-testid="debt-balance" className="text-2xl font-semibold" />
@@ -266,6 +266,7 @@ export default function DebtDetailPage() {
       {sheet === 'edit' && <DebtForm initial={debt} onClose={() => setSheet(null)} />}
       {sheet === 'pay' && <PayExtraSheet debt={debt} balance={balance} onClose={() => setSheet(null)} />}
       {sheet === 'adjust' && <AdjustSheet debt={debt} balance={balance} onClose={() => setSheet(null)} />}
+      </PageHeader>
     </main>
   )
 }

@@ -12,6 +12,7 @@ import { CategoryChip } from '@/ui/components/CategoryChip'
 import { ColorPicker } from '@/ui/components/ColorPicker'
 import { IconPicker } from '@/ui/components/IconPicker'
 import { Sheet } from '@/ui/components/Sheet'
+import { PageHeader } from '@/ui/components/PageHeader'
 
 const darkOf = (color: string) => CATEGORY_COLORS.find((x) => x.light === color)?.dark ?? color
 const byOrder = (a: AntType, b: AntType) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)
@@ -122,18 +123,22 @@ export default function HormigaPage() {
 
   const iconBtn = 'flex min-h-11 min-w-11 items-center justify-center rounded-full text-muted disabled:opacity-30'
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4 md:p-8">
-      <Link href="/ajustes" className="flex min-h-11 items-center gap-1 text-sm text-muted">
-        <ChevronLeft size={16} aria-hidden="true" />
-        {t('back')}
-      </Link>
-      <header className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">{t('title')}</h1>
-        <button type="button" onClick={() => setEditing('new')} className="flex min-h-11 items-center gap-1 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent">
-          <Plus size={16} aria-hidden="true" />
-          {t('add')}
-        </button>
-      </header>
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 pb-4 md:px-8">
+      <PageHeader
+        title={t('title')}
+        back={
+          <Link href="/ajustes" className="flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm text-white">
+            <ChevronLeft size={16} aria-hidden="true" />
+            {t('back')}
+            </Link>
+        }
+        actions={
+      <button type="button" onClick={() => setEditing('new')} className="flex min-h-11 items-center gap-1 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent">
+        <Plus size={16} aria-hidden="true" />
+        {t('add')}
+      </button>
+        }
+      >
 
       {(reorder.isError || restore.isError) && <p role="alert" className="text-sm text-danger">{t('error')}</p>}
 
@@ -177,6 +182,7 @@ export default function HormigaPage() {
       )}
 
       {editing && <AntTypeForm initial={editing === 'new' ? null : editing} nextOrder={nextOrder} onClose={() => setEditing(null)} />}
+      </PageHeader>
     </main>
   )
 }

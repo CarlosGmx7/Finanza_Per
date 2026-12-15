@@ -10,6 +10,7 @@ import { Card } from '@/ui/components/Card'
 import { CategoryChip } from '@/ui/components/CategoryChip'
 import { MoneyText } from '@/ui/components/MoneyText'
 import { MonthSelector } from '@/ui/components/MonthSelector'
+import { PageHeader } from '@/ui/components/PageHeader'
 import { EditSheet } from './edit-sheet'
 
 type TypeFilter = 'todos' | 'gasto' | 'ingreso' | 'pago_fijo' | 'abono'
@@ -95,13 +96,8 @@ export default function MovimientosPage() {
   const select = 'min-h-11 rounded-xl border border-border bg-card px-3 py-2 text-sm text-text'
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 md:p-8">
-      <header className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">{t('title')}</h1>
-        <div className="flex items-center gap-1">
-          <MonthSelector start={period.start} onShift={(d) => setOffset((o) => o + d)} />
-        </div>
-      </header>
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 pb-4 md:px-8">
+      <PageHeader title={t('title')} actions={<MonthSelector start={period.start} onShift={(d) => setOffset((o) => o + d)} onBand />}>
 
       <div className="flex flex-wrap gap-2">
         <label className="sr-only" htmlFor="mv-type">{t('filterType')}</label>
@@ -145,6 +141,7 @@ export default function MovimientosPage() {
         ))
       )}
       {editing && <EditSheet key={editing.id} tx={editing} onClose={() => setEditing(null)} />}
+      </PageHeader>
     </main>
   )
 }

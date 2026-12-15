@@ -12,6 +12,7 @@ import { CategoryChip } from '@/ui/components/CategoryChip'
 import { Card } from '@/ui/components/Card'
 import { MoneyText } from '@/ui/components/MoneyText'
 import { Sheet } from '@/ui/components/Sheet'
+import { PageHeader } from '@/ui/components/PageHeader'
 
 type Draft = New<FixedPayment> & { id?: string }
 
@@ -133,14 +134,16 @@ export default function PagosFijosPage() {
   )
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4 md:p-8">
-      <header className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">{t('title')}</h1>
-        <button type="button" onClick={() => setEditing('new')} className="flex min-h-11 items-center gap-1 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent">
-          <Plus size={16} aria-hidden="true" />
-          {t('add')}
-        </button>
-      </header>
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 pb-4 md:px-8">
+      <PageHeader
+        title={t('title')}
+        actions={
+      <button type="button" onClick={() => setEditing('new')} className="flex min-h-11 items-center gap-1 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent">
+        <Plus size={16} aria-hidden="true" />
+        {t('add')}
+      </button>
+        }
+      >
 
       <Card>
         {active.length === 0 ? (
@@ -182,6 +185,7 @@ export default function PagosFijosPage() {
       )}
 
       {editing && <FixedForm initial={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
+      </PageHeader>
     </main>
   )
 }

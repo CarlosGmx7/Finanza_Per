@@ -8,6 +8,7 @@ import { useFinanceData } from '@/data/use-finance'
 import { Card } from '@/ui/components/Card'
 import { MoneyText } from '@/ui/components/MoneyText'
 import { ProgressBar } from '@/ui/components/ProgressBar'
+import { PageHeader } from '@/ui/components/PageHeader'
 import { DebtForm } from './debt-form'
 
 export default function DeudasPage() {
@@ -17,14 +18,16 @@ export default function DeudasPage() {
   if (!data) return null
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4 md:p-8">
-      <header className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">{t('title')}</h1>
-        <button type="button" onClick={() => setAdding(true)} className="flex min-h-11 items-center gap-1 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent">
-          <Plus size={16} aria-hidden="true" />
-          {t('add')}
-        </button>
-      </header>
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 pb-4 md:px-8">
+      <PageHeader
+        title={t('title')}
+        actions={
+          <button type="button" onClick={() => setAdding(true)} className="flex min-h-11 items-center gap-1 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent">
+            <Plus size={16} aria-hidden="true" />
+            {t('add')}
+          </button>
+        }
+      >
 
       {data.debts.length === 0 ? (
         <Card><p className="text-sm text-muted">{t('empty')}</p></Card>
@@ -63,6 +66,7 @@ export default function DeudasPage() {
       )}
 
       {adding && <DebtForm initial={null} onClose={() => setAdding(false)} />}
+      </PageHeader>
     </main>
   )
 }

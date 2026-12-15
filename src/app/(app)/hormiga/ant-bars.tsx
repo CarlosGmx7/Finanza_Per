@@ -13,6 +13,11 @@ export const antColors = (type: AntType | undefined) => {
   return { ['--cat-l' as string]: light, ['--cat-d' as string]: dark }
 }
 
+const barColors = (type: AntType | undefined) => {
+  const c = antColors(type)
+  return { ['--bar-l' as string]: c['--cat-l'], ['--bar-d' as string]: c['--cat-d'] }
+}
+
 /** Barras horizontales por tipo de hormiga (el de más gasto primero); incluye tipos archivados. */
 export function AntBars({ rows, types }: { rows: AntTypeTotal[]; types: AntType[] }) {
   const t = useTranslations('ants')
@@ -30,8 +35,8 @@ export function AntBars({ rows, types }: { rows: AntTypeTotal[]; types: AntType[
               <MoneyText amount={row.total} className="text-sm font-medium" />
               <span className="num w-12 text-right text-sm text-muted">{pct < 1 && row.total > 0 ? t('lessThanOne') : `${pct}%`}</span>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-border" aria-hidden="true">
-              <div className="cat-dot h-full rounded-full" style={{ ...antColors(type), width: `${Math.max(row.total > 0 ? 2 : 0, row.pct)}%` }} />
+            <div data-cat="" className="bar h-2 w-full overflow-hidden rounded-full" style={barColors(type)} aria-hidden="true">
+              <div className="bar-fill h-full rounded-full" style={{ width: `${Math.max(row.total > 0 ? 2 : 0, row.pct)}%` }} />
             </div>
           </li>
         )

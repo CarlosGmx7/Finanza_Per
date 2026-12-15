@@ -10,6 +10,7 @@ import { useFinanceData, useFinanceMutation } from '@/data/use-finance'
 import { Card } from '@/ui/components/Card'
 import { MoneyText } from '@/ui/components/MoneyText'
 import { MonthSelector } from '@/ui/components/MonthSelector'
+import { PageHeader } from '@/ui/components/PageHeader'
 import { useQuickAdd } from '../quick-add-context'
 import { AntBars, antColors } from './ant-bars'
 
@@ -50,13 +51,8 @@ export default function HormigaPage() {
   const change = summary.changePct
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 md:p-8">
-      <header className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">{t('pageTitle')}</h1>
-        <div className="flex items-center gap-1">
-          <MonthSelector start={period.start} onShift={(d) => setOffset((o) => o + d)} />
-        </div>
-      </header>
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 pb-4 md:px-8">
+      <PageHeader title={t('pageTitle')} actions={<MonthSelector start={period.start} onShift={(d) => setOffset((o) => o + d)} onBand />}>
 
       {data.antTypes.length === 0 ? (
         <Card className="flex flex-col gap-3">
@@ -130,6 +126,7 @@ export default function HormigaPage() {
           )}
         </>
       )}
+      </PageHeader>
     </main>
   )
 }

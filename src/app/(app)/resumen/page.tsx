@@ -8,6 +8,7 @@ import { CATEGORY_COLORS } from '@/ui/icons/palette'
 import { Card } from '@/ui/components/Card'
 import { MoneyText } from '@/ui/components/MoneyText'
 import { monthLabel } from '@/ui/components/MonthSelector'
+import { PageHeader } from '@/ui/components/PageHeader'
 import { MonthBars } from './month-bars'
 
 const MONTHS = 6
@@ -31,8 +32,8 @@ export default function ResumenPage() {
   const total = month.byCategory.reduce((s, c) => s + c.spent, 0)
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 md:p-8">
-      <h1 className="text-2xl font-semibold">{t('title')}</h1>
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 pb-4 md:px-8">
+      <PageHeader title={t('title')}>
 
       <Card>
         <h2 className="mb-3 text-sm font-medium text-muted">{t('chartTitle')}</h2>
@@ -72,6 +73,7 @@ export default function ResumenPage() {
           </ul>
         )}
       </Card>
+      </PageHeader>
     </main>
   )
 }
