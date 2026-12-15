@@ -75,7 +75,7 @@ export default function InicioPage() {
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-accent/10 p-3">
           <p className="text-sm">
-            <span className="text-muted">{t('toAllocate')}</span>{' '}
+            <span className="text-text">{t('toAllocate')}</span>{' '}
             <MoneyText amount={budget.porAsignar} negativeRed className="font-semibold" data-testid="por-asignar" />
           </p>
           {canDistribute && !isEmpty && distributeButton}

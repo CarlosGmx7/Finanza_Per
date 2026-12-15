@@ -9,9 +9,9 @@ import type { FinanceData, FinanceRepo, New } from './repo'
 type Row = Record<string, any>
 
 // ---- Mapeo fila (snake_case) <-> dominio (camelCase). Sin lógica de negocio. ----
-const profileFrom = (r: Row): Profile => ({
+export const profileFrom = (r: Row): Profile => ({
   displayName: r.display_name, currency: r.currency, locale: r.locale, monthStartDay: r.month_start_day,
-  theme: r.theme, accent: r.accent, accentDark: r.accent_dark, debtMode: r.debt_mode, debtSuggestPct: Number(r.debt_suggest_pct),
+  theme: r.theme, accent: r.accent, accentDark: r.accent_dark ?? DEFAULT_PROFILE.accentDark, debtMode: r.debt_mode, debtSuggestPct: Number(r.debt_suggest_pct),
   language: r.language, onboarded: r.onboarded,
 })
 const profileTo = (p: Partial<Profile>): Row => {

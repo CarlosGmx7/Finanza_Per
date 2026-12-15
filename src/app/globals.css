@@ -8,7 +8,7 @@
   --muted: #6b6f76;
   --border: #ece8e2;
   --accent: #10b981;
-  --on-accent: #ffffff;
+  --on-accent: #04101f;
   --accent-text: color-mix(in srgb, var(--accent) 60%, #000);
   --on-danger: #ffffff;
   --band: color-mix(in srgb, var(--accent) 35%, #000);

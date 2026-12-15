@@ -37,3 +37,13 @@ describe('onColor', () => {
     for (const c of CATEGORY_COLORS) for (const hex of [c.light, c.dark]) expect(contrastRatio(onColor(hex), hex)).toBeGreaterThanOrEqual(4.5)
   })
 })
+
+describe('contraste del cuadro "Por asignar" (accent/10 sobre blanco)', () => {
+  const mix = (hex: string, a: number) =>
+    '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * a + 255 * (1 - a)).toString(16).padStart(2, '0')).join('')
+  const lightAccents = ['#10B981', ...['azul', 'violeta', 'rosa', 'naranja', 'turquesa', 'indigo'].map((id) => CATEGORY_COLORS.find((c) => c.id === id)!.light)]
+  it('el texto principal (#1F2024) pasa 4.5:1 con los 7 acentos claros', () => {
+    expect(lightAccents).toHaveLength(7)
+    for (const a of lightAccents) expect(contrastRatio('#1F2024', mix(a, 0.1)), a).toBeGreaterThanOrEqual(4.5)
+  })
+})

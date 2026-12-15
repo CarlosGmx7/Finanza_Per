@@ -10,7 +10,7 @@ export function ColorPicker({ value, onChange, colors = CATEGORY_COLORS, label }
   return (
     <div role="group" aria-label={label ?? tp('label')} className="flex flex-wrap gap-2">
       {colors.map((c) => {
-        const selected = value.toLowerCase() === c.light.toLowerCase()
+        const selected = (value ?? '').toLowerCase() === c.light.toLowerCase()
         return (
           <button
             key={c.id}

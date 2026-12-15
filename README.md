@@ -47,7 +47,7 @@ Opción B, a mano en el SQL Editor (sin integración):
 
 1. En Supabase abre **SQL Editor > New query**.
 2. Pega y ejecuta (**Run**), uno por uno y en este orden, los archivos de `supabase/migrations`:
-   `20261210000000_init.sql`, `20261210120000_change_month_start_day.sql` y `20261211000000_ant_types.sql`.
+   `20261210000000_init.sql`, `20261210120000_change_month_start_day.sql`, `20261211000000_ant_types.sql` y `20261215000000_accent_dark.sql`.
 3. Cada uno debe decir que terminó sin errores.
 
 Opción C, con la CLI de Supabase:

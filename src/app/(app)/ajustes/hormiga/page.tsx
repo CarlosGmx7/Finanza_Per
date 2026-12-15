@@ -140,9 +140,8 @@ export default function HormigaPage() {
         }
       >
 
-      {(reorder.isError || restore.isError) && <p role="alert" className="text-sm text-danger">{t('error')}</p>}
-
       <Card>
+        {(reorder.isError || restore.isError) && <p role="alert" className="text-sm text-danger">{t('error')}</p>}
         {active.length === 0 ? (
           <p className="text-sm text-muted">{t('empty')}</p>
         ) : (
