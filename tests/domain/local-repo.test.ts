@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { LocalRepo } from '@/data/local-repo'
 import { computeBudget } from '@/domain/budget'
-import { DEFAULT_ANT_TYPES, DEFAULT_CATEGORIES, DEFAULT_INCOME_TYPES } from '@/data/defaults'
+import { DEFAULT_PROFILE, DEFAULT_ANT_TYPES, DEFAULT_CATEGORIES, DEFAULT_INCOME_TYPES } from '@/data/defaults'
 import { ICONS } from '@/ui/icons/catalog'
 import { CATEGORY_COLORS } from '@/ui/icons/palette'
 
@@ -91,9 +91,13 @@ describe('tipos hormiga', () => {
 })
 
 describe('LocalRepo', () => {
+  it('un perfil guardado sin accentDark usa el azul por defecto', async () => {
+    storage.setItem('finanza-demo', JSON.stringify({ profile: { ...DEFAULT_PROFILE, accentDark: undefined } }))
+    expect((await repo.loadAll()).profile.accentDark).toBe('#4DA8FF')
+  })
   it('arranca con perfil por defecto', async () => {
     const d = await repo.loadAll()
-    expect(d.profile).toEqual({ displayName: '', currency: 'COP', locale: 'es-CO', monthStartDay: 1, theme: 'system', accent: '#10B981', debtMode: 'seguimiento', debtSuggestPct: 0.3, language: 'es', onboarded: false })
+    expect(d.profile).toEqual({ displayName: '', currency: 'COP', locale: 'es-CO', monthStartDay: 1, theme: 'system', accent: '#10B981', accentDark: '#4DA8FF', debtMode: 'seguimiento', debtSuggestPct: 0.3, language: 'es', onboarded: false })
     expect(d.categories).toEqual([])
   })
   it('seedDefaults es idempotente', async () => {

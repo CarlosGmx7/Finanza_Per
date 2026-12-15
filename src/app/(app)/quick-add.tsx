@@ -137,7 +137,7 @@ export function QuickAddSheet({ initialKind, initialAnt = false, onClose }: { in
 
         {futureIncome && <p role="alert" className="text-sm text-danger">{t('futureIncome')}</p>}
         {save.isError && <p role="alert" className="text-sm text-danger">{t('error')}</p>}
-        <button type="button" disabled={!canSave} onClick={submit} className="rounded-xl bg-accent py-3 text-base font-semibold text-white disabled:opacity-40">
+        <button type="button" disabled={!canSave} onClick={submit} className="rounded-xl bg-accent py-3 text-base font-semibold text-on-accent disabled:opacity-40">
           {save.isPending ? t('saving') : t('save')}
         </button>
       </div>

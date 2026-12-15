@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CATEGORY_COLORS, contrastRatio } from '@/ui/icons/palette'
+import { CATEGORY_COLORS, contrastRatio, onColor } from '@/ui/icons/palette'
 
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
 const dist = (a: string, b: string) => {
@@ -26,5 +26,14 @@ describe('CATEGORY_COLORS', () => {
   })
   it('contrastRatio blanco/negro es 21', () => {
     expect(contrastRatio('#FFFFFF', '#000000')).toBeCloseTo(21, 5)
+  })
+})
+
+describe('onColor', () => {
+  it('elige texto oscuro sobre acentos claros y blanco sobre oscuros', () => {
+    expect(onColor('#4DA8FF')).toBe('#04101F')
+    expect(onColor('#FBBF24')).toBe('#04101F')
+    expect(onColor('#047857')).toBe('#FFFFFF')
+    for (const c of CATEGORY_COLORS) for (const hex of [c.light, c.dark]) expect(contrastRatio(onColor(hex), hex)).toBeGreaterThanOrEqual(4.5)
   })
 })

@@ -102,7 +102,7 @@ function PayExtraSheet({ debt, balance, onClose }: { debt: Debt; balance: Money;
             {partial && ` ${t('payPartial')}`}
           </p>
         )}
-        <button type="button" disabled={!canConfirm} onClick={confirm} className="min-h-11 rounded-xl bg-accent text-base font-semibold text-white disabled:opacity-40">
+        <button type="button" disabled={!canConfirm} onClick={confirm} className="min-h-11 rounded-xl bg-accent text-base font-semibold text-on-accent disabled:opacity-40">
           {save.isPending ? t('saving') : t('payConfirm')}
         </button>
       </div>
@@ -141,7 +141,7 @@ function AdjustSheet({ debt, balance, onClose }: { debt: Debt; balance: Money; o
           <AmountInput value={value} onChange={setValue} label={t('newBalance')} decimals={decimals} />
         </label>
         {save.isError && <p role="alert" className="text-sm text-danger">{t('error')}</p>}
-        <button type="button" disabled={save.isPending} onClick={submit} className="min-h-11 rounded-xl bg-accent text-base font-semibold text-white disabled:opacity-40">
+        <button type="button" disabled={save.isPending} onClick={submit} className="min-h-11 rounded-xl bg-accent text-base font-semibold text-on-accent disabled:opacity-40">
           {save.isPending ? t('saving') : t('save')}
         </button>
       </div>
@@ -217,7 +217,7 @@ export default function DebtDetailPage() {
           <li>{t('detailPayDay', { day: debt.paymentDay })}</li>
         </ul>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => setSheet('pay')} className="min-h-11 flex-1 rounded-xl bg-accent px-4 text-sm font-semibold text-white">{t('payExtra')}</button>
+          <button type="button" onClick={() => setSheet('pay')} className="min-h-11 flex-1 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent">{t('payExtra')}</button>
           <button type="button" onClick={() => setSheet('adjust')} className={btn}>{t('adjust')}</button>
           <button type="button" onClick={() => setSheet('edit')} className={btn}>{t('edit')}</button>
         </div>

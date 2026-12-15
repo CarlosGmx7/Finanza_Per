@@ -259,7 +259,7 @@ function DistributeForm({ data, snapshot, income, onClose }: { data: FinanceData
           {(done.abono || done.debt || done.close || done.allocations) && ` ${t('partial')}`}
         </p>
       )}
-      <button type="button" disabled={!canConfirm} onClick={confirm} className="min-h-11 rounded-xl bg-accent py-3 text-base font-semibold text-white disabled:opacity-40">
+      <button type="button" disabled={!canConfirm} onClick={confirm} className="min-h-11 rounded-xl bg-accent py-3 text-base font-semibold text-on-accent disabled:opacity-40">
         {save.isPending ? t('saving') : t('confirm')}
       </button>
     </div>

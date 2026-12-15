@@ -106,7 +106,7 @@ function FixedForm({ initial, onClose }: { initial: FixedPayment | null; onClose
             {initial?.active && (
               <button type="button" disabled={pending} onClick={() => setConfirming(true)} className="min-h-11 rounded-xl border border-border px-4 text-sm font-medium text-danger disabled:opacity-40">{t('deactivate')}</button>
             )}
-            <button type="button" disabled={!canSave} onClick={submit} className="min-h-11 flex-1 rounded-xl bg-accent text-base font-semibold text-white disabled:opacity-40">
+            <button type="button" disabled={!canSave} onClick={submit} className="min-h-11 flex-1 rounded-xl bg-accent text-base font-semibold text-on-accent disabled:opacity-40">
               {save.isPending ? t('saving') : t('save')}
             </button>
           </div>
@@ -136,7 +136,7 @@ export default function PagosFijosPage() {
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4 md:p-8">
       <header className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">{t('title')}</h1>
-        <button type="button" onClick={() => setEditing('new')} className="flex min-h-11 items-center gap-1 rounded-xl bg-accent px-4 text-sm font-semibold text-white">
+        <button type="button" onClick={() => setEditing('new')} className="flex min-h-11 items-center gap-1 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent">
           <Plus size={16} aria-hidden="true" />
           {t('add')}
         </button>

@@ -49,7 +49,7 @@ export function OnboardingGuard({ children }: { children: ReactNode }) {
       <div role="alert" className="flex flex-col items-start gap-3 p-6">
         <p className="text-sm">{configError ? t('configError') : t('loadError')}</p>
         {!configError && (
-          <button type="button" disabled={isFetching} onClick={() => void refetch()} className="min-h-11 rounded-xl bg-accent px-4 text-sm font-semibold text-white disabled:opacity-40">
+          <button type="button" disabled={isFetching} onClick={() => void refetch()} className="min-h-11 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent disabled:opacity-40">
             {t('retry')}
           </button>
         )}

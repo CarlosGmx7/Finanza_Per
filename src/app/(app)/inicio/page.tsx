@@ -43,7 +43,7 @@ export default function InicioPage() {
   const freePct = Math.round(budget.libreRatio * 100)
 
   const distributeButton = (
-    <button type="button" onClick={() => distribute.open()} className="rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white">
+    <button type="button" onClick={() => distribute.open()} className="rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent">
       {t('distribute')}
     </button>
   )

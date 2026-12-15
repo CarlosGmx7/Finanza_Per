@@ -1,6 +1,7 @@
 export type ThemeMode = 'system' | 'light' | 'dark'
 
 export const DEFAULT_ACCENT = '#10B981'
+export const DEFAULT_ACCENT_DARK = '#4DA8FF'
 export const DEFAULT_THEME: ThemeMode = 'system'
 
 export const lightTokens = {

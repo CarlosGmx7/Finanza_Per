@@ -60,7 +60,7 @@ function IncomeTypeForm({ initial, onClose }: { initial: IncomeType | null; onCl
           {t('incomeExtra')}
         </label>
         {save.isError && <p role="alert" className="text-sm text-danger">{t('error')}</p>}
-        <button type="button" disabled={!canSave} onClick={submit} className="min-h-11 rounded-xl bg-accent text-base font-semibold text-white disabled:opacity-40">
+        <button type="button" disabled={!canSave} onClick={submit} className="min-h-11 rounded-xl bg-accent text-base font-semibold text-on-accent disabled:opacity-40">
           {save.isPending ? t('saving') : t('save')}
         </button>
       </div>
@@ -135,6 +135,15 @@ const ACCENTS: CategoryColor[] = [
   ...(['azul', 'violeta', 'rosa', 'naranja', 'turquesa', 'indigo'] as const).map((id) => CATEGORY_COLORS.find((c) => c.id === id)!),
 ]
 
+// Tonos para el modo oscuro: valores que se guardan tal cual en `accentDark`.
+const ACCENTS_DARK: CategoryColor[] = [
+  { id: 'neon', light: '#4DA8FF', dark: '#4DA8FF' },
+  ...(['azul', 'violeta', 'rosa', 'naranja', 'turquesa', 'indigo', 'verde'] as const).map((id) => {
+    const c = CATEGORY_COLORS.find((x) => x.id === id)!
+    return { id, light: c.dark, dark: c.dark }
+  }),
+]
+
 export function AppearanceSection() {
   const t = useTranslations('settings')
   const { data } = useFinanceData()
@@ -155,8 +164,12 @@ export function AppearanceSection() {
         ))}
       </div>
       <div className="flex flex-col gap-1 text-xs text-muted">
-        {t('accent')}
-        <ColorPicker value={data.profile.accent} onChange={(accent) => save.mutate({ accent })} colors={ACCENTS} label={t('accent')} />
+        {t('accentLight')}
+        <ColorPicker value={data.profile.accent} onChange={(accent) => save.mutate({ accent })} colors={ACCENTS} label={t('accentLight')} />
+      </div>
+      <div className="flex flex-col gap-1 text-xs text-muted">
+        {t('accentDark')}
+        <ColorPicker value={data.profile.accentDark} onChange={(accentDark) => save.mutate({ accentDark })} colors={ACCENTS_DARK} label={t('accentDark')} />
       </div>
       {save.isError && <p role="alert" className="text-sm text-danger">{t('error')}</p>}
     </SettingsSection>

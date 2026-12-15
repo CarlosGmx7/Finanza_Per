@@ -46,7 +46,7 @@ export function AntField({ types, on, value, onToggle, onChange }: { types: AntT
             <p className="text-sm text-muted">{noneAtAll ? t('noTypes') : t('allArchived')}</p>
             <div className="flex flex-wrap items-center gap-2">
               {noneAtAll && (
-                <button type="button" disabled={seed.isPending} onClick={doSeed} className="min-h-11 rounded-xl bg-accent px-4 text-sm font-semibold text-white disabled:opacity-40">
+                <button type="button" disabled={seed.isPending} onClick={doSeed} className="min-h-11 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent disabled:opacity-40">
                   {seed.isPending ? t('seeding') : t('seed')}
                 </button>
               )}

@@ -20,7 +20,7 @@ export default function DeudasPage() {
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4 md:p-8">
       <header className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">{t('title')}</h1>
-        <button type="button" onClick={() => setAdding(true)} className="flex min-h-11 items-center gap-1 rounded-xl bg-accent px-4 text-sm font-semibold text-white">
+        <button type="button" onClick={() => setAdding(true)} className="flex min-h-11 items-center gap-1 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent">
           <Plus size={16} aria-hidden="true" />
           {t('add')}
         </button>

@@ -17,4 +17,4 @@ export type Transaction =
 export interface Allocation { id: Id; date: ISODate; periodStart: ISODate; bucket: 'categoria' | 'fijo' | 'colchon'; bucketId: Id | null; amount: Money } // amount con signo
 // createdAt (ISO) ordena movimientos y ajustes del mismo día; filas viejas sin él cuentan como las más antiguas.
 export interface DebtAdjustment { id: Id; debtId: Id; date: ISODate; balance: Money; createdAt?: string }
-export interface Profile { displayName: string; currency: CurrencyCode; locale: string; monthStartDay: number; theme: 'system' | 'light' | 'dark'; accent: string; debtMode: 'seguimiento' | 'sugerir'; debtSuggestPct: number; language: 'es'; onboarded: boolean }
+export interface Profile { displayName: string; currency: CurrencyCode; locale: string; monthStartDay: number; theme: 'system' | 'light' | 'dark'; accent: string; accentDark: string; debtMode: 'seguimiento' | 'sugerir'; debtSuggestPct: number; language: 'es'; onboarded: boolean }

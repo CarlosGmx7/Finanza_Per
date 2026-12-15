@@ -74,7 +74,7 @@ export function MoveMoneySheet({ fromCategoryId, onClose }: { fromCategoryId: st
         </div>
         {to === from && to !== '' && <p role="alert" className="text-sm text-danger">{t('sameBucket')}</p>}
         {save.isError && <p role="alert" className="text-sm text-danger">{t('error')}</p>}
-        <button type="button" disabled={!canMove} onClick={submit} className="min-h-11 rounded-xl bg-accent py-3 text-base font-semibold text-white disabled:opacity-40">
+        <button type="button" disabled={!canMove} onClick={submit} className="min-h-11 rounded-xl bg-accent py-3 text-base font-semibold text-on-accent disabled:opacity-40">
           {save.isPending ? t('saving') : t('confirm')}
         </button>
       </div>

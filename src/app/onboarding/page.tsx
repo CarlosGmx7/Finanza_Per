@@ -59,7 +59,7 @@ export default function OnboardingPage() {
     }
   }
 
-  const primary = 'rounded-xl bg-accent px-4 py-3 font-medium text-white disabled:opacity-50'
+  const primary = 'rounded-xl bg-accent px-4 py-3 font-medium text-on-accent disabled:opacity-50'
   const field = 'rounded-xl border border-border bg-bg px-3 py-3 text-base outline-none focus:border-accent'
 
   return (

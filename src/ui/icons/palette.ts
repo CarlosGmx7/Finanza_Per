@@ -29,3 +29,8 @@ export function contrastRatio(a: string, b: string): number {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
   return (hi + 0.05) / (lo + 0.05)
 }
+
+/** Texto sobre un fondo de acento: el de mayor contraste entre blanco y azul casi negro. */
+export function onColor(hex: string): '#FFFFFF' | '#04101F' {
+  return contrastRatio('#FFFFFF', hex) >= contrastRatio('#04101F', hex) ? '#FFFFFF' : '#04101F'
+}

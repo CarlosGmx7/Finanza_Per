@@ -44,7 +44,8 @@ export class LocalRepo implements FinanceRepo {
     const raw = this.storage.getItem(KEY)
     if (!raw) return emptyData()
     try {
-      return { ...emptyData(), ...(JSON.parse(raw) as Partial<FinanceData>) }
+      const parsed = JSON.parse(raw) as Partial<FinanceData>
+      return { ...emptyData(), ...parsed, profile: { ...DEFAULT_PROFILE, ...parsed.profile } }
     } catch {
       return emptyData()
     }

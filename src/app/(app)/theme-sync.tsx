@@ -9,8 +9,9 @@ export function ThemeSync() {
   const { setPrefs } = useTheme()
   const theme = data?.profile.theme
   const accent = data?.profile.accent
+  const accentDark = data?.profile.accentDark
   useEffect(() => {
-    if (theme && accent) setPrefs(theme, accent)
-  }, [theme, accent, setPrefs])
+    if (theme && accent && accentDark) setPrefs(theme, accent, accentDark)
+  }, [theme, accent, accentDark, setPrefs])
   return null
 }

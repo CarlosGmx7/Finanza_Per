@@ -42,7 +42,7 @@ export function CushionSection() {
       </div>
       <p className="text-xs text-muted">{t('cushionHint')}</p>
       {move.isError && <p role="alert" className="text-sm text-danger">{t('error')}</p>}
-      <button type="button" disabled={colchon <= 0 || move.isPending} onClick={submit} className="min-h-11 rounded-xl bg-accent text-sm font-semibold text-white disabled:opacity-40">
+      <button type="button" disabled={colchon <= 0 || move.isPending} onClick={submit} className="min-h-11 rounded-xl bg-accent text-sm font-semibold text-on-accent disabled:opacity-40">
         {t('cushionMove')}
       </button>
     </SettingsSection>

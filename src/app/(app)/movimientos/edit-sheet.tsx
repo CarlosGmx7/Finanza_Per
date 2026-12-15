@@ -119,7 +119,7 @@ export function EditSheet({ tx, onClose }: { tx: Transaction; onClose: () => voi
         ) : (
           <div className="flex gap-2">
             <button type="button" disabled={pending} onClick={() => setConfirming(true)} className="min-h-11 rounded-xl border border-border px-4 text-sm font-medium text-danger disabled:opacity-40">{t('delete')}</button>
-            <button type="button" disabled={!canSave} onClick={save} className="min-h-11 flex-1 rounded-xl bg-accent text-base font-semibold text-white disabled:opacity-40">
+            <button type="button" disabled={!canSave} onClick={save} className="min-h-11 flex-1 rounded-xl bg-accent text-base font-semibold text-on-accent disabled:opacity-40">
               {update.isPending ? t('saving') : t('save')}
             </button>
           </div>

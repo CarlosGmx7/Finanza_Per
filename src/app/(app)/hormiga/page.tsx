@@ -63,7 +63,7 @@ export default function HormigaPage() {
           <h2 className="text-base font-semibold">{t('noTypesTitle')}</h2>
           <p className="text-sm text-muted">{t('noTypes')}</p>
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" disabled={seed.isPending} onClick={doSeed} className="min-h-11 rounded-xl bg-accent px-4 text-sm font-semibold text-white disabled:opacity-40">
+            <button type="button" disabled={seed.isPending} onClick={doSeed} className="min-h-11 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent disabled:opacity-40">
               {seed.isPending ? t('seeding') : t('seed')}
             </button>
             <Link href="/ajustes/hormiga" className="flex min-h-11 items-center px-2 text-sm font-medium text-accent">{t('manage')}</Link>
@@ -93,7 +93,7 @@ export default function HormigaPage() {
             </div>
           </Card>
 
-          <button type="button" onClick={() => open('gasto', { ant: true })} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-white">
+          <button type="button" onClick={() => open('gasto', { ant: true })} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent">
             <Plus size={18} aria-hidden="true" />
             {t('addExpense')}
           </button>

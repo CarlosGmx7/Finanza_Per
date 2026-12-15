@@ -76,7 +76,7 @@ function CategoryForm({ initial, nextOrder, onClose }: { initial: Category | nul
               type="button"
               disabled={!canSave}
               onClick={() => canSave && run(() => save.mutateAsync({ ...(initial ? { id: initial.id } : {}), name: name.trim(), icon, color, sortOrder: initial?.sortOrder ?? nextOrder, archived: initial?.archived ?? false }))}
-              className="min-h-11 flex-1 rounded-xl bg-accent text-base font-semibold text-white disabled:opacity-40"
+              className="min-h-11 flex-1 rounded-xl bg-accent text-base font-semibold text-on-accent disabled:opacity-40"
             >
               {save.isPending ? t('saving') : t('save')}
             </button>
@@ -129,7 +129,7 @@ export default function CategoriasPage() {
       </Link>
       <header className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">{t('title')}</h1>
-        <button type="button" onClick={() => setEditing('new')} className="flex min-h-11 items-center gap-1 rounded-xl bg-accent px-4 text-sm font-semibold text-white">
+        <button type="button" onClick={() => setEditing('new')} className="flex min-h-11 items-center gap-1 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent">
           <Plus size={16} aria-hidden="true" />
           {t('add')}
         </button>

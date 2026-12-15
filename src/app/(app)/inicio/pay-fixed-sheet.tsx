@@ -49,7 +49,7 @@ export function PayFixedSheet({ fixed, periodStart, onClose }: { fixed: FixedPay
           <AmountInput value={amount} onChange={setAmount} label={t('amount')} decimals={decimals} />
         </label>
         {pay.isError && <p role="alert" className="text-sm text-danger">{t('error')}</p>}
-        <button type="button" disabled={!canSave} onClick={confirm} className="min-h-11 rounded-xl bg-accent text-base font-semibold text-white disabled:opacity-40">
+        <button type="button" disabled={!canSave} onClick={confirm} className="min-h-11 rounded-xl bg-accent text-base font-semibold text-on-accent disabled:opacity-40">
           {pay.isPending ? t('saving') : t('confirm')}
         </button>
       </div>

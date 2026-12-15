@@ -33,7 +33,7 @@ export function AppNav({ onAdd }: { onAdd: () => void }) {
         {mobileLink(home)}
         {mobileLink(movements)}
         <div className="flex w-14 shrink-0 justify-center">
-          <button type="button" aria-label={t('add')} onClick={() => onAdd()} className="-mt-5 flex size-14 shrink-0 items-center justify-center rounded-full bg-accent text-white shadow-[var(--shadow-card)]">
+          <button type="button" aria-label={t('add')} onClick={() => onAdd()} className="-mt-5 flex size-14 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent shadow-[var(--shadow-card)]">
             <Plus size={28} aria-hidden="true" />
           </button>
         </div>
@@ -56,7 +56,7 @@ export function AppNav({ onAdd }: { onAdd: () => void }) {
             {t('settings')}
           </Link>
         </nav>
-        <button type="button" onClick={() => onAdd()} className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2.5 text-sm font-semibold text-white">
+        <button type="button" onClick={() => onAdd()} className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2.5 text-sm font-semibold text-on-accent">
           <Plus size={18} aria-hidden="true" />
           {t('add')}
         </button>

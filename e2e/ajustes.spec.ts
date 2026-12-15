@@ -47,16 +47,29 @@ test('reordenar con flechas y eliminar archiva si tiene movimientos', async ({ p
   await expect(page.getByTestId('category-Comida')).toHaveCount(0)
 })
 
-test('cambiar a modo oscuro y color principal', async ({ page }) => {
+test('color por modo: claro y oscuro se guardan por separado', async ({ page }) => {
   await seedDemo(page)
-  await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/ajustes')
+  const accent = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--accent'))
+  await page.getByRole('button', { name: 'Claro', exact: true }).click()
+  await page.getByRole('group', { name: 'Color en modo claro' }).getByRole('button', { name: 'Violeta' }).click()
+  await expect.poll(accent).toBe('#7C3AED')
   await page.getByRole('button', { name: 'Oscuro', exact: true }).click()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await page.getByRole('button', { name: 'Violeta', exact: true }).click()
-  await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--accent'))).toBe('#7C3AED')
+  await expect.poll(accent).toBe('#4DA8FF')
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--on-accent'))).toBe('#04101F')
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+})
+
+test('según el sistema: el acento sigue al cambio de modo', async ({ page }) => {
+  await seedDemo(page)
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('/ajustes')
+  await page.getByRole('button', { name: 'Sistema', exact: true }).click()
+  const accent = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--accent'))
+  await expect.poll(accent).toBe('#10B981')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect.poll(accent).toBe('#4DA8FF')
 })
 
 test('modo de deudas Sugerir hace que el reparto de un ingreso extra sugiera un abono', async ({ page }) => {

@@ -11,13 +11,13 @@ type Row = Record<string, any>
 // ---- Mapeo fila (snake_case) <-> dominio (camelCase). Sin lógica de negocio. ----
 const profileFrom = (r: Row): Profile => ({
   displayName: r.display_name, currency: r.currency, locale: r.locale, monthStartDay: r.month_start_day,
-  theme: r.theme, accent: r.accent, debtMode: r.debt_mode, debtSuggestPct: Number(r.debt_suggest_pct),
+  theme: r.theme, accent: r.accent, accentDark: r.accent_dark, debtMode: r.debt_mode, debtSuggestPct: Number(r.debt_suggest_pct),
   language: r.language, onboarded: r.onboarded,
 })
 const profileTo = (p: Partial<Profile>): Row => {
   const m: Row = {
     display_name: p.displayName, currency: p.currency, locale: p.locale, month_start_day: p.monthStartDay,
-    theme: p.theme, accent: p.accent, debt_mode: p.debtMode, debt_suggest_pct: p.debtSuggestPct,
+    theme: p.theme, accent: p.accent, accent_dark: p.accentDark, debt_mode: p.debtMode, debt_suggest_pct: p.debtSuggestPct,
     language: p.language, onboarded: p.onboarded,
   }
   return Object.fromEntries(Object.entries(m).filter(([, v]) => v !== undefined))

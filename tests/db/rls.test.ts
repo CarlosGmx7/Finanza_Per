@@ -50,7 +50,7 @@ describe('registro por invitación', () => {
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({
       currency: 'COP', locale: 'es-CO', month_start_day: 1, theme: 'system',
-      accent: '#10B981', debt_mode: 'seguimiento', onboarded: false,
+      accent: '#10B981', accent_dark: '#4DA8FF', debt_mode: 'seguimiento', onboarded: false,
     })
     expect(Number(rows[0].debt_suggest_pct)).toBeCloseTo(0.3)
   })

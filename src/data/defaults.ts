@@ -44,6 +44,7 @@ export const DEFAULT_PROFILE: Profile = {
   monthStartDay: 1,
   theme: 'system',
   accent: '#10B981',
+  accentDark: '#4DA8FF',
   debtMode: 'seguimiento',
   debtSuggestPct: 0.3,
   language: 'es',

@@ -314,7 +314,8 @@
     "themeSystem": "Sistema",
     "themeLight": "Claro",
     "themeDark": "Oscuro",
-    "accent": "Color principal",
+    "accentLight": "Color en modo claro",
+    "accentDark": "Color en modo oscuro",
     "regionalTitle": "Regional",
     "currency": "Moneda",
     "currencyWarning": "Cambiar la moneda no convierte tus montos.",
@@ -383,7 +384,8 @@
     "cielo": "Cielo",
     "indigo": "Índigo",
     "pizarra": "Pizarra",
-    "esmeralda": "Esmeralda"
+    "esmeralda": "Esmeralda",
+    "neon": "Azul neón"
   },
   "ants": {
     "switch": "Gasto hormiga",
