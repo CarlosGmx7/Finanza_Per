@@ -90,7 +90,7 @@ export default function InicioPage() {
         </Card>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         {!isEmpty && (
           <section aria-labelledby="cats-title">
             <h2 id="cats-title" className="mb-2 px-1 text-sm font-semibold text-muted">{t('categories')}</h2>
@@ -104,22 +104,22 @@ export default function InicioPage() {
                   <div key={l.categoryId} data-testid={`cat-${c.name}`} className="flex items-center gap-3">
                     <CategoryChip icon={c.icon} color={c.color} darkColor={dark} />
                     <div className="min-w-0 flex-1">
-                      <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
-                        <span className="truncate font-medium">{c.name}</span>
-                        <span className="num shrink-0 text-muted">
-                          {t.rich('spentOf', {
-                            spent: () => <MoneyText amount={l.spent} />,
-                            assigned: () => <MoneyText amount={l.assigned} />,
-                          })}
-                        </span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-sm font-medium">{c.name}</span>
+                        {offset === 0 && (
+                          <button type="button" aria-label={t('moveFrom', { name: c.name })} onClick={() => setMoving(c.id)} className="-my-1 flex min-h-11 shrink-0 items-center rounded-lg px-2 text-sm font-medium text-accent-text">
+                            {t('move')}
+                          </button>
+                        )}
                       </div>
                       <ProgressBar value={ratio} status={l.status} label={c.name} color={c.color} darkColor={dark} />
+                      <p className="num mt-1 text-xs text-muted">
+                        {t.rich('spentOf', {
+                          spent: () => <MoneyText amount={l.spent} />,
+                          assigned: () => <MoneyText amount={l.assigned} />,
+                        })}
+                      </p>
                     </div>
-                    {offset === 0 && (
-                      <button type="button" aria-label={t('moveFrom', { name: c.name })} onClick={() => setMoving(c.id)} className="flex min-h-11 shrink-0 items-center rounded-lg px-2 text-sm font-medium text-accent-text">
-                        {t('move')}
-                      </button>
-                    )}
                   </div>
                 )
               })}

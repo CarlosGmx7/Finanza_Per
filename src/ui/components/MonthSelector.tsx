@@ -19,7 +19,7 @@ export function MonthSelector({ start, onShift, onBand = false }: { start: ISODa
       <button type="button" aria-label={t('prevMonth')} onClick={() => onShift(-1)} className={arrow}>
         <ChevronLeft size={20} aria-hidden="true" />
       </button>
-      <span data-testid="month-label" className={`min-w-20 text-center text-sm font-medium ${onBand ? 'text-white' : ''}`}>
+      <span data-testid="month-label" className={`min-w-16 text-center text-sm font-medium ${onBand ? 'text-white' : ''}`}>
         {monthLabel(start, lang)}
       </span>
       <button type="button" aria-label={t('nextMonth')} onClick={() => onShift(1)} className={arrow}>

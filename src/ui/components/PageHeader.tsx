@@ -7,7 +7,7 @@ export function PageHeader({ title, subtitle, actions, children }: { title: Reac
       <header data-testid="page-band" className="rounded-b-[28px] bg-band px-5 pt-5 pb-[72px] text-white md:mt-6 md:rounded-[28px]">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <h1 className="text-2xl font-semibold">{title}</h1>
+            <h1 className="truncate text-xl font-semibold md:text-2xl">{title}</h1>
             {subtitle ? <p className="mt-0.5 text-sm text-white/85">{subtitle}</p> : null}
           </div>
           {actions ? <div className="flex shrink-0 items-center gap-1">{actions}</div> : null}

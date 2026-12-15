@@ -115,7 +115,7 @@ test('anillo con disponible negativo queda en 0% y el monto en rojo', async ({ p
 
 test('nombre largo y monto grande no se montan sobre el chip a 390px', async ({ page }) => {
   const base = demoData()
-  const name = 'Mercado y cosas de la casa del mes'
+  const name = 'Mercado y cosas de la casa del mes, más gastos varios de la familia'
   const cats = base.categories.map((c) => (c.name === 'Comida' ? { ...c, name } : c))
   const alloc = base.allocations.map((a) => (a.bucketId === 'cat-Comida' ? { ...a, amount: 12500000 } : a))
   const tx = base.transactions.map((t) => (t.id === 'tx-ingreso' ? { ...t, amount: 30000000 } : t.id === 'tx-g1' ? { ...t, amount: 11000000 } : t))
@@ -126,9 +126,24 @@ test('nombre largo y monto grande no se montan sobre el chip a 390px', async ({ 
   const nameEl = row.locator('span.truncate')
   await expect(nameEl).toHaveText(name)
   expect(await nameEl.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true)
-  const amount = row.locator('span.num.shrink-0')
+  const amount = row.locator('p.num')
   const chip = row.locator('> :first-child')
-  const [n, a, c] = [await nameEl.boundingBox(), await amount.boundingBox(), await chip.boundingBox()]
-  expect(Math.abs(a!.y - n!.y)).toBeLessThanOrEqual(4)
+  const [a, c, card] = [await amount.boundingBox(), await chip.boundingBox(), await row.locator('xpath=..').boundingBox()]
   expect(a!.x).toBeGreaterThanOrEqual(c!.x + c!.width)
+  expect(a!.x + a!.width).toBeLessThanOrEqual(card!.x + card!.width)
+  expect(await row.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true)
+})
+
+test('a 390px los nombres cortos se ven completos y el saludo cabe en una línea', async ({ page }) => {
+  await seedDemo(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/inicio')
+  for (const n of ['Comida', 'Transporte', 'Servicios']) {
+    const el = page.getByTestId(`cat-${n}`).locator('span.truncate')
+    await expect(el).toHaveText(n)
+    expect(await el.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true)
+  }
+  const h1 = page.getByRole('heading', { level: 1 })
+  expect((await h1.boundingBox())!.height).toBeLessThan(40)
+  expect(await h1.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true)
 })
