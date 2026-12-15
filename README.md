@@ -31,17 +31,26 @@ Necesitas cuentas gratuitas en [Supabase](https://supabase.com), [Google Cloud](
 3. Espera a que termine de crearse (un par de minutos).
 4. Ve a **Project Settings > API** y copia dos valores, los necesitarás después:
    - **Project URL** (será `NEXT_PUBLIC_SUPABASE_URL`)
-   - **anon public key** (será `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
+   - **Publishable key** (`sb_publishable_...`; en proyectos antiguos se llama **anon public key**) (será `NEXT_PUBLIC_SUPABASE_ANON_KEY`). Nunca uses la **Secret key**.
 
 ### 2. Crear las tablas (aplicar la migración)
 
-Opción A, la más sencilla:
+Opción A, la más sencilla: integración de GitHub (automática)
+
+1. En Supabase abre **Project Settings > Integrations > GitHub** y conecta este repositorio.
+2. Activa **Deploy to production** con la rama `main`.
+3. Desde ese momento, cada cambio que llegue a `main` aplica solo las migraciones de `supabase/migrations` que falten. No hace falta pegar nada a mano.
+
+No combines esta opción con pegar los archivos en el SQL Editor: Supabase intentaría crear las tablas dos veces.
+
+Opción B, a mano en el SQL Editor (sin integración):
 
 1. En Supabase abre **SQL Editor > New query**.
-2. Abre el archivo `supabase/migrations/20261210000000_init.sql` de este proyecto, copia todo su contenido y pégalo en el editor.
-3. Pulsa **Run**. Debe decir que terminó sin errores.
+2. Pega y ejecuta (**Run**), uno por uno y en este orden, los archivos de `supabase/migrations`:
+   `20261210000000_init.sql`, `20261210120000_change_month_start_day.sql` y `20261211000000_ant_types.sql`.
+3. Cada uno debe decir que terminó sin errores.
 
-Opción B, con la CLI de Supabase:
+Opción C, con la CLI de Supabase:
 
 ```bash
 npx supabase login
