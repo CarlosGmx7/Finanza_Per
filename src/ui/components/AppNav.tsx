@@ -17,11 +17,11 @@ export function AppNav({ onAdd }: { onAdd: () => void }) {
   const pathname = usePathname()
   const active = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
   const linkClass = (href: string) =>
-    `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium ${active(href) ? 'text-accent' : 'text-muted'}`
+    `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium ${active(href) ? 'text-accent-text' : 'text-muted'}`
 
   const [home, movements, ants, debts, summary] = ITEMS
   const mobileLink = ({ href, key, Icon }: (typeof ITEMS)[number]) => (
-    <Link key={href} href={href} aria-current={active(href) ? 'page' : undefined} className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-[10px] tracking-tight min-[390px]:text-[11px] min-[430px]:text-xs ${active(href) ? 'text-accent' : 'text-muted'}`}>
+    <Link key={href} href={href} aria-current={active(href) ? 'page' : undefined} className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-[10px] tracking-tight min-[390px]:text-[11px] min-[430px]:text-xs ${active(href) ? 'text-accent-text' : 'text-muted'}`}>
       <Icon size={22} aria-hidden="true" />
       {t(key)}
     </Link>

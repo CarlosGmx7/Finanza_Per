@@ -87,7 +87,7 @@ function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
         {failed && <p role="alert" className="text-sm text-danger">{t('error')}</p>}
         <div className="flex gap-2">
           <button type="button" onClick={onClose} className="min-h-11 flex-1 rounded-xl border border-border text-sm font-medium">{t('cancel')}</button>
-          <button type="button" disabled={!canDelete} onClick={submit} className="min-h-11 flex-1 rounded-xl bg-danger text-sm font-semibold text-white disabled:opacity-40">
+          <button type="button" disabled={!canDelete} onClick={submit} className="min-h-11 flex-1 rounded-xl bg-danger text-sm font-semibold text-on-danger disabled:opacity-40">
             {pending ? t('deleting') : t('deleteConfirm')}
           </button>
         </div>

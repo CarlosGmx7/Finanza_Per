@@ -111,7 +111,7 @@ export function EditSheet({ tx, onClose }: { tx: Transaction; onClose: () => voi
             <p className="text-sm font-medium">{t('deleteAsk')}</p>
             <div className="flex gap-2">
               <button type="button" onClick={() => { remove.reset(); update.reset(); setConfirming(false) }} className="min-h-11 flex-1 rounded-xl border border-border text-sm font-medium">{t('cancel')}</button>
-              <button type="button" disabled={pending} onClick={() => run(() => remove.mutateAsync(tx.id))} className="min-h-11 flex-1 rounded-xl bg-danger text-sm font-semibold text-white disabled:opacity-40">
+              <button type="button" disabled={pending} onClick={() => run(() => remove.mutateAsync(tx.id))} className="min-h-11 flex-1 rounded-xl bg-danger text-sm font-semibold text-on-danger disabled:opacity-40">
                 {remove.isPending ? t('deleting') : t('deleteConfirm')}
               </button>
             </div>

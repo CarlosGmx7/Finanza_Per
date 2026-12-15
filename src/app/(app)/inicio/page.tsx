@@ -109,10 +109,10 @@ export default function InicioPage() {
                           })}
                         </span>
                       </div>
-                      <ProgressBar value={ratio} status={l.status} label={c.name} />
+                      <ProgressBar value={ratio} status={l.status} label={c.name} color={c.color} darkColor={dark} />
                     </div>
                     {offset === 0 && (
-                      <button type="button" aria-label={t('moveFrom', { name: c.name })} onClick={() => setMoving(c.id)} className="flex min-h-11 shrink-0 items-center rounded-lg px-2 text-sm font-medium text-accent">
+                      <button type="button" aria-label={t('moveFrom', { name: c.name })} onClick={() => setMoving(c.id)} className="flex min-h-11 shrink-0 items-center rounded-lg px-2 text-sm font-medium text-accent-text">
                         {t('move')}
                       </button>
                     )}

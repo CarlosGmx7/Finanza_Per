@@ -54,7 +54,7 @@ export function IconPicker({ value, onChange }: { value: string; onChange: (name
                 aria-label={i.name}
                 aria-pressed={selected}
                 onClick={() => onChange(i.name)}
-                className={`flex min-h-11 items-center justify-center rounded-xl border ${selected ? 'border-accent bg-accent/10 text-accent' : 'border-transparent text-text'}`}
+                className={`flex min-h-11 items-center justify-center rounded-xl border ${selected ? 'border-accent bg-accent/10 text-accent-text' : 'border-transparent text-text'}`}
               >
                 <Icon size={20} aria-hidden="true" />
               </button>

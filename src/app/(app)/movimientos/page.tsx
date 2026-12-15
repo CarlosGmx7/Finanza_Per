@@ -133,7 +133,7 @@ export default function MovimientosPage() {
                       {tx.note && <span className="block truncate text-xs text-muted">{tx.note}</span>}
                     </span>
                     {tx.kind === 'gasto' && tx.antTypeId && <AntIndicator type={antById.get(tx.antTypeId)} />}
-                    <span className={`shrink-0 text-sm font-medium ${positive ? 'text-accent' : ''}`}>
+                    <span className={`shrink-0 text-sm font-medium ${positive ? 'text-accent-text' : ''}`}>
                       {positive && '+'}
                       <MoneyText amount={tx.amount} />
                     </span>

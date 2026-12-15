@@ -69,7 +69,7 @@ export function LoginForm({ initialError }: { initialError: Problem }) {
           </button>
         </form>
         {sent && (
-          <p role="status" className="text-sm text-accent">
+          <p role="status" className="text-sm text-accent-text">
             {t('sent')}
           </p>
         )}

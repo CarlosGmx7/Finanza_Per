@@ -98,7 +98,7 @@ function FixedForm({ initial, onClose }: { initial: FixedPayment | null; onClose
             <p className="text-sm font-medium">{t('deactivateAsk')}</p>
             <div className="flex gap-2">
               <button type="button" onClick={() => setConfirming(false)} className="min-h-11 flex-1 rounded-xl border border-border text-sm font-medium">{t('cancel')}</button>
-              <button type="button" disabled={pending} onClick={() => run(() => remove.mutateAsync(initial!.id))} className="min-h-11 flex-1 rounded-xl bg-danger text-sm font-semibold text-white disabled:opacity-40">{t('deactivateConfirm')}</button>
+              <button type="button" disabled={pending} onClick={() => run(() => remove.mutateAsync(initial!.id))} className="min-h-11 flex-1 rounded-xl bg-danger text-sm font-semibold text-on-danger disabled:opacity-40">{t('deactivateConfirm')}</button>
             </div>
           </div>
         ) : (
@@ -172,7 +172,7 @@ export default function PagosFijosPage() {
                 {inactive.map((f) => row(f, (
                   <>
                     <span className="min-w-0 truncate text-sm text-muted">{f.name}</span>
-                    <button type="button" disabled={reactivate.isPending} onClick={() => reactivate.mutate(f)} className="min-h-11 rounded-lg px-3 text-sm font-medium text-accent disabled:opacity-40">{t('reactivate')}</button>
+                    <button type="button" disabled={reactivate.isPending} onClick={() => reactivate.mutate(f)} className="min-h-11 rounded-lg px-3 text-sm font-medium text-accent-text disabled:opacity-40">{t('reactivate')}</button>
                   </>
                 )))}
               </ul>

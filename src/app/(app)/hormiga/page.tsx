@@ -66,7 +66,7 @@ export default function HormigaPage() {
             <button type="button" disabled={seed.isPending} onClick={doSeed} className="min-h-11 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent disabled:opacity-40">
               {seed.isPending ? t('seeding') : t('seed')}
             </button>
-            <Link href="/ajustes/hormiga" className="flex min-h-11 items-center px-2 text-sm font-medium text-accent">{t('manage')}</Link>
+            <Link href="/ajustes/hormiga" className="flex min-h-11 items-center px-2 text-sm font-medium text-accent-text">{t('manage')}</Link>
           </div>
           {seed.isError && <p role="alert" className="text-sm text-danger">{t('error')}</p>}
         </Card>
@@ -77,7 +77,7 @@ export default function HormigaPage() {
             <MoneyText data-testid="ant-total" amount={summary.total} className="text-3xl font-semibold" />
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
               <span data-testid="ant-count" className="text-muted">{t('countLabel', { n: summary.count })}</span>
-              <span data-testid="ant-change" className={`flex items-center gap-1 ${change === null ? 'text-muted' : change > 0 ? 'text-warn' : 'text-accent'}`}>
+              <span data-testid="ant-change" className={`flex items-center gap-1 ${change === null ? 'text-muted' : change > 0 ? 'text-warn' : 'text-accent-text'}`}>
                 {change === null ? (
                   t('noPrev')
                 ) : change === 0 ? (
@@ -97,7 +97,7 @@ export default function HormigaPage() {
             <Plus size={18} aria-hidden="true" />
             {t('addExpense')}
           </button>
-          <Link href="/ajustes/hormiga" className="-mt-2 flex min-h-11 items-center justify-center text-sm font-medium text-accent">{t('manage')}</Link>
+          <Link href="/ajustes/hormiga" className="-mt-2 flex min-h-11 items-center justify-center text-sm font-medium text-accent-text">{t('manage')}</Link>
 
           {summary.count === 0 ? (
             <Card><p className="text-sm text-muted">{t('emptyMonth')}</p></Card>

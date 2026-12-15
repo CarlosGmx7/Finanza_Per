@@ -79,3 +79,17 @@ test('si falla la carga muestra el error y Reintentar recupera', async ({ page }
   await page.getByRole('button', { name: 'Reintentar' }).click()
   await expect(page.getByRole('heading', { name: 'Hola, Carlos' })).toBeVisible()
 })
+
+test('barras con color de categoría y aviso en alerta', async ({ page }) => {
+  await seedDemo(page)
+  await page.goto('/inicio')
+  const comida = page.getByTestId('cat-Comida').getByRole('progressbar')
+  const ocio = page.getByTestId('cat-Ocio').getByRole('progressbar')
+  await expect(comida).toHaveAttribute('data-status', 'ok')
+  const fill = (l: typeof comida) => l.locator('div').first().evaluate((e) => getComputedStyle(e).backgroundColor)
+  const hex = demoData().categories.find((c) => c.name === 'Comida')!.color
+  const rgb = `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`
+  expect(await fill(comida)).toBe(rgb)
+  await expect(ocio).toHaveAttribute('data-status', 'alerta')
+  expect(await fill(ocio)).toBe('rgb(217, 119, 6)') // --warn claro
+})

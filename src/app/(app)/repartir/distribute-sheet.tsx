@@ -210,7 +210,7 @@ function DistributeForm({ data, snapshot, income, onClose }: { data: FinanceData
           </div>
           {skipsLinked && <p className="text-xs text-muted">{t('debtClosesFixed')}</p>}
           {sim && (
-            <p data-testid="debt-savings" className="text-sm text-accent">
+            <p data-testid="debt-savings" className="text-sm text-accent-text">
               {mode === 'plazo'
                 ? t('debtSavingsPlazo', { n: sim.plazo.monthsSaved, amount: money(sim.plazo.interestSaved) })
                 : t('debtSavingsCuota', { installment: money(sim.cuota.newInstallment), amount: money(sim.cuota.interestSaved) })}
@@ -239,7 +239,7 @@ function DistributeForm({ data, snapshot, income, onClose }: { data: FinanceData
       <section aria-labelledby="dist-cats" className={section}>
         <div className={row}>
           <h3 id="dist-cats" className="text-sm font-semibold">{t('categoriesTitle')}</h3>
-          <button type="button" disabled={!hasPrev} onClick={repeatLast} className="min-h-11 px-2 text-sm font-medium text-accent disabled:opacity-40">
+          <button type="button" disabled={!hasPrev} onClick={repeatLast} className="min-h-11 px-2 text-sm font-medium text-accent-text disabled:opacity-40">
             {t('repeat')}
           </button>
         </div>

@@ -50,7 +50,7 @@ export function AntField({ types, on, value, onToggle, onChange }: { types: AntT
                   {seed.isPending ? t('seeding') : t('seed')}
                 </button>
               )}
-              <Link href="/ajustes/hormiga" className="flex min-h-11 items-center px-2 text-sm font-medium text-accent">{t('manage')}</Link>
+              <Link href="/ajustes/hormiga" className="flex min-h-11 items-center px-2 text-sm font-medium text-accent-text">{t('manage')}</Link>
             </div>
             {seed.isError && <p role="alert" className="text-sm text-danger">{t('error')}</p>}
           </div>

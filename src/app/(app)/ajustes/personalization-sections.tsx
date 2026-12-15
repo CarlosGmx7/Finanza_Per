@@ -80,7 +80,7 @@ export function IncomeTypesSection() {
           <li key={it.id} data-testid={`income-type-${it.name}`}>
             <button type="button" aria-label={t('incomeEditLabel', { name: it.name })} onClick={() => setEditing(it)} className="flex min-h-11 w-full items-center justify-between gap-3 text-left text-sm">
               <span className="truncate font-medium">{it.name}</span>
-              {it.isExtra && <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs text-accent">{t('incomeExtraBadge')}</span>}
+              {it.isExtra && <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs text-accent-text">{t('incomeExtraBadge')}</span>}
             </button>
           </li>
         ))}

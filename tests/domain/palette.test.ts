@@ -16,7 +16,7 @@ describe('CATEGORY_COLORS', () => {
     for (const c of CATEGORY_COLORS) expect(contrastRatio(c.light, '#FFFFFF'), c.id).toBeGreaterThanOrEqual(3)
   })
   it('dark contrasta >= 3 con la tarjeta oscura', () => {
-    for (const c of CATEGORY_COLORS) expect(contrastRatio(c.dark, '#222326'), c.id).toBeGreaterThanOrEqual(3)
+    for (const c of CATEGORY_COLORS) expect(contrastRatio(c.dark, '#121418'), c.id).toBeGreaterThanOrEqual(3)
   })
   it('ningún par es casi igual', () => {
     for (const key of ['light', 'dark'] as const)

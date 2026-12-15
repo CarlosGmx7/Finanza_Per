@@ -86,7 +86,7 @@ function PayExtraSheet({ debt, balance, onClose }: { debt: Debt; balance: Money;
           {modeBtn('cuota', t('modeCuota'))}
         </div>
         {sim && (
-          <p data-testid="pay-savings" className="text-sm text-accent">
+          <p data-testid="pay-savings" className="text-sm text-accent-text">
             {mode === 'plazo'
               ? t('simPlazoResult', { n: sim.plazo.monthsSaved, amount: money(sim.plazo.interestSaved) })
               : t('simCuotaResult', { installment: money(sim.cuota.newInstallment), amount: money(sim.cuota.interestSaved) })}
@@ -255,7 +255,7 @@ export default function DebtDetailPage() {
             <p className="text-sm font-medium">{t('deleteAsk')}</p>
             <div className="flex gap-2">
               <button type="button" onClick={() => setConfirming(false)} className={btn}>{t('cancel')}</button>
-              <button type="button" disabled={remove.isPending} onClick={doRemove} className="min-h-11 flex-1 rounded-xl bg-danger text-sm font-semibold text-white disabled:opacity-40">{t('deleteConfirm')}</button>
+              <button type="button" disabled={remove.isPending} onClick={doRemove} className="min-h-11 flex-1 rounded-xl bg-danger text-sm font-semibold text-on-danger disabled:opacity-40">{t('deleteConfirm')}</button>
             </div>
           </div>
         ) : (

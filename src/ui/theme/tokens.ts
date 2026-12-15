@@ -5,7 +5,7 @@ export const DEFAULT_ACCENT_DARK = '#4DA8FF'
 export const DEFAULT_THEME: ThemeMode = 'system'
 
 export const lightTokens = {
-  bg: '#FAF8F5',
+  bg: '#F3F6F4',
   card: '#FFFFFF',
   text: '#1F2024',
   muted: '#6B6F76',
@@ -15,12 +15,12 @@ export const lightTokens = {
 } as const
 
 export const darkTokens = {
-  bg: '#17181A',
-  card: '#222326',
+  bg: '#000000',
+  card: '#121418',
   text: '#F2F2F3',
   muted: '#9A9DA3',
-  border: '#2E3033',
-  warn: '#F59E0B',
+  border: '#1C1E24',
+  warn: '#FBBF24',
   danger: '#F87171',
 } as const
 
