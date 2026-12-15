@@ -42,6 +42,7 @@ La exportación estática (`output: 'export'`) no admite middleware, rutas de se
 ### 2. Inicio de sesión
 - La pantalla de entrada envía el correo con `signInWithOtp` y luego muestra un campo **"Escribe el código de 6 dígitos"** → `verifyOtp({ email, token, type: 'email' })`. Funciona en web y en la app.
 - En la web el enlace del correo sigue funcionando (vía la página de cliente `/auth/callback`).
+- Dentro de la app nativa, el enlace del correo apunta a la web (`https://finanzapers.vercel.app/auth/callback`, ya autorizada en Supabase): si Carlos toca el enlace en vez de escribir el código, entra en la web del navegador, no en la app. En la app, el camino es el **código**, y la pantalla lo dice *(decisión mía)*.
 - Dentro de la app nativa se **oculta el botón de Google** (Google bloquea el inicio de sesión en vistas web embebidas).
 - **Paso manual de Carlos:** en Supabase → Authentication → Email Templates → *Magic Link*, agregar `{{ .Token }}` al correo. La guía lo explica.
 - Registro cerrado (`allowed_emails`) sin cambios.
@@ -57,15 +58,17 @@ La exportación estática (`output: 'export'`) no admite middleware, rutas de se
 
 ### 4. Armar el `.apk` en GitHub
 - Flujo de GitHub Actions: al subir a `main` (y a mano), instala dependencias, exporta la app, `cap sync android`, compila con Gradle y publica el `.apk` en una **Release "latest"** del repositorio.
-- Firma con una **llave propia** guardada como secreto del repositorio (no en el código), para que cada `.apk` nuevo **actualice** la app instalada sin borrarla. La crea el asistente y la guarda directo como secreto *(decisión mía)*.
-- Las variables públicas de Supabase se pasan al flujo como variables del repositorio.
+- Firma con una **llave fija de tipo depuración** (`android/app/finanza-debug.keystore`, guardada en el repositorio), para que cada `.apk` nuevo **actualice** la app instalada sin borrarla *(decisión mía: el asistente no puede escribir secretos de GitHub Actions, y así Carlos no tiene que configurar nada; el riesgo es que alguien firme un `.apk` falso con esa llave, que solo importa si Carlos instala un `.apk` que no salió de su propio repositorio. Si algún día va a Play Store, se cambia por una llave privada)*.
+- Las variables públicas de Supabase (URL y Publishable key) van en el flujo como valores fijos del propio archivo del flujo, porque son públicas por diseño. El flujo **falla** si faltan, para no producir un `.apk` sin conexión a Supabase *(decisión mía)*.
 
 ### 5. Instalar y actualizar
+- El repositorio es **público**, así que el `.apk` se descarga sin iniciar sesión en GitHub (Carlos decidió dejarlo público).
 - En el celular: abrir la Release en GitHub → descargar `Finanza.apk` → permitir "instalar apps de fuentes desconocidas" → instalar.
 - Para actualizar: descargar el nuevo `.apk` e instalarlo encima (conserva la sesión).
 
 ### Pruebas
-- Las 71 pruebas E2E y unitarias actuales siguen pasando sobre la exportación estática.
+- Las pruebas E2E pasan a correr sobre la **exportación estática servida** (`next build` + servidor estático de `out/`) en modo demo, para probar de verdad el guard en cliente y las rutas nuevas *(decisión mía)*. Las 71 pruebas E2E y las unitarias actuales siguen pasando.
+- El **modo demo** (`NEXT_PUBLIC_DEMO=1`) y el aviso de "falta configuración" en producción se conservan en el guard de cliente.
 - Nuevas: inicio de sesión con código (flujo simulado), guard de sesión en cliente, `/deudas/detalle?id=`, botón de Google oculto en modo nativo.
 - `pnpm build` con `output: 'export'` sin errores; el flujo de GitHub produce un `.apk`.
 
