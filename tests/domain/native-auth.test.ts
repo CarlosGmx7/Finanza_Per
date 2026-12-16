@@ -31,35 +31,35 @@ describe('handleAuthDeepLink', () => {
     expect(sb.auth.exchangeCodeForSession).toHaveBeenCalledWith('abc')
   })
 
-  it('?error=access_denied → error sin intercambiar', async () => {
+  it('?error=access_denied (Google cancelado) → generic sin intercambiar', async () => {
     const { handleAuthDeepLink } = await import('@/lib/native-auth')
     const sb = fakeSupabase()
-    expect(await handleAuthDeepLink('com.finanza.app://auth/callback?error=access_denied', sb as never)).toBe('error')
+    expect(await handleAuthDeepLink('com.finanza.app://auth/callback?error=access_denied', sb as never)).toBe('generic')
     expect(sb.auth.exchangeCodeForSession).not.toHaveBeenCalled()
   })
 
-  it('error en el fragmento (#error_description=…) → error', async () => {
+  it('enlace del correo vencido (#error_description=…) → link', async () => {
     const { handleAuthDeepLink } = await import('@/lib/native-auth')
     const sb = fakeSupabase()
-    expect(await handleAuthDeepLink('com.finanza.app://auth/callback#error_description=Email+link+is+invalid', sb as never)).toBe('error')
+    expect(await handleAuthDeepLink('com.finanza.app://auth/callback#error_description=Email+link+is+invalid', sb as never)).toBe('link')
   })
 
-  it('sin code ni error → error', async () => {
+  it('sin code ni error → generic', async () => {
     const { handleAuthDeepLink } = await import('@/lib/native-auth')
-    expect(await handleAuthDeepLink('com.finanza.app://auth/callback', fakeSupabase() as never)).toBe('error')
+    expect(await handleAuthDeepLink('com.finanza.app://auth/callback', fakeSupabase() as never)).toBe('generic')
   })
 
-  it('el intercambio devuelve error → error', async () => {
+  it('el intercambio devuelve error → link', async () => {
     const { handleAuthDeepLink } = await import('@/lib/native-auth')
     const sb = fakeSupabase({ message: 'invalid flow state' })
-    expect(await handleAuthDeepLink('com.finanza.app://auth/callback?code=abc', sb as never)).toBe('error')
+    expect(await handleAuthDeepLink('com.finanza.app://auth/callback?code=abc', sb as never)).toBe('link')
   })
 
-  it('el intercambio lanza (sin red) → error', async () => {
+  it('el intercambio lanza (sin red) → link', async () => {
     const { handleAuthDeepLink } = await import('@/lib/native-auth')
     const sb = fakeSupabase()
     sb.auth.exchangeCodeForSession.mockRejectedValueOnce(new Error('Failed to fetch'))
-    expect(await handleAuthDeepLink('com.finanza.app://auth/callback?code=abc', sb as never)).toBe('error')
+    expect(await handleAuthDeepLink('com.finanza.app://auth/callback?code=abc', sb as never)).toBe('link')
   })
 })
 
@@ -81,5 +81,23 @@ describe('startGoogleNative', () => {
     sb.auth.signInWithOAuth.mockResolvedValueOnce({ data: { provider: 'google', url: null }, error: { message: 'boom' } } as never)
     await expect(startGoogleNative(sb as never)).rejects.toMatchObject({ message: 'boom' })
     expect(browserOpen).not.toHaveBeenCalled()
+  })
+
+  it('correo no invitado (Google) → closed', async () => {
+    const { handleAuthDeepLink } = await import('@/lib/native-auth')
+    const url = 'com.finanza.app://auth/callback?error=server_error&error_description=Database+error+saving+new+user'
+    expect(await handleAuthDeepLink(url, fakeSupabase() as never)).toBe('closed')
+  })
+
+  it('otp_expired en error_code → link', async () => {
+    const { handleAuthDeepLink } = await import('@/lib/native-auth')
+    const url = 'com.finanza.app://auth/callback#error=access_denied&error_code=otp_expired&error_description=x'
+    expect(await handleAuthDeepLink(url, fakeSupabase() as never)).toBe('link')
+  })
+
+  it('el intercambio falla por registro cerrado → closed', async () => {
+    const { handleAuthDeepLink } = await import('@/lib/native-auth')
+    const sb = fakeSupabase({ message: 'P0001: registro_cerrado' })
+    expect(await handleAuthDeepLink('com.finanza.app://auth/callback?code=abc', sb as never)).toBe('closed')
   })
 })

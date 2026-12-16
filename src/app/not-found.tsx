@@ -11,6 +11,11 @@ export default function NotFound() {
   const router = useRouter()
   const t = useTranslations('app')
   useEffect(() => {
+    // Por si el hosting no redirige `/auth/callback` → `/auth/callback/`: sin esto el `code` del login se perdería.
+    if (window.location.pathname === '/auth/callback') {
+      router.replace(`/auth/callback/${window.location.search}${window.location.hash}`)
+      return
+    }
     const m = OLD_DEBT_PATH.exec(window.location.pathname)
     if (m && m[1] !== 'detalle') router.replace(`/deudas/detalle/?id=${m[1]}`)
   }, [router])

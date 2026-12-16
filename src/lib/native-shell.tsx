@@ -101,7 +101,7 @@ export function NativeShell() {
         const result = await handleAuthDeepLink(url, supabase)
         if (result === 'ignored') return
         await Browser.close().catch(() => {})
-        router.replace(result === 'ok' ? '/inicio/' : '/login/?error=link')
+        router.replace(result === 'ok' ? '/inicio/' : `/login/?error=${result}`)
       }
 
       const listeners = await Promise.all([

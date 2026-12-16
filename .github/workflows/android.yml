@@ -67,7 +67,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          ./gradlew assembleRelease --no-daemon -PversionCode=${{ github.run_number }}
 
       - name: Renombrar a Finanza.apk
         run: |
