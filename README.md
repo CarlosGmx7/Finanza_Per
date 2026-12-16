@@ -114,6 +114,37 @@ Abre la URL de Vercel en el celular e inicia sesión una vez. Luego:
 
 Se abrirá como una app, sin barra del navegador. La conexión a internet sigue siendo necesaria para ver y guardar tus datos; la app solo guarda en caché sus archivos estáticos (nunca tus datos).
 
+## App Android (archivo .apk)
+
+Además de la versión web, hay una app Android real. GitHub la arma sola cada vez que se actualiza el código en `main`.
+
+### Instalarla
+
+1. En el celular abre <https://github.com/CarlosGmx7/Finanza_Per/releases/latest> y descarga **Finanza.apk**.
+2. Android te pedirá permiso para instalar apps desconocidas: acéptalo para el navegador que usaste (Chrome, por ejemplo).
+3. Abre el archivo descargado y pulsa **Instalar**.
+4. Para actualizar, descarga el nuevo `Finanza.apk` e instálalo encima. Tus datos se conservan porque siempre se firma igual.
+
+### Entrar la primera vez
+
+- La primera vez en un celular, escribe tu correo y pulsa el enlace que te llega. **Ábrelo en ese mismo celular**: el enlace abre la app.
+- Después ya puedes entrar con Google (ver "Activar el acceso con Google", arriba).
+- La app necesita internet para ver y guardar tus datos.
+
+### Configuración única
+
+En Supabase, **Authentication > URL Configuration > Redirect URLs** debe tener estas dos direcciones (ya agregadas):
+
+- `https://finanzapers.vercel.app/auth/callback`
+- `com.finanza.app://auth/callback`
+
+En GitHub agrega dos secretos para que el armado funcione: en el repositorio, **Settings > Secrets and variables > Actions > New repository secret**, y crea:
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+
+Usa los mismos valores que pusiste en Vercel (la URL del proyecto y la clave pública/anon). Si falta alguno, el armado se detiene con un mensaje que lo explica.
+
 ## Pruebas y comandos
 
 | Comando | Qué hace |

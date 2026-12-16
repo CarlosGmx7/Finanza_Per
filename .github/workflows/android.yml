@@ -1,0 +1,90 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "android/**"
+      - "messages/**"
+      - "package.json"
+      - "capacitor.config.ts"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Evita que dos ejecuciones se pisen al actualizar la Release.
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Revisar que existan los secretos de Supabase
+        run: |
+          if [ -z "$NEXT_PUBLIC_SUPABASE_URL" ] || [ -z "$NEXT_PUBLIC_SUPABASE_ANON_KEY" ]; then
+            echo "::error::Faltan los secretos NEXT_PUBLIC_SUPABASE_URL y/o NEXT_PUBLIC_SUPABASE_ANON_KEY. Agrégalos en GitHub: Settings > Secrets and variables > Actions > New repository secret (mismos valores que en Vercel)."
+            exit 1
+          fi
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - run: pnpm install --frozen-lockfile
+
+      # Los archivos generados de Capacitor no están en git: se crean aquí.
+      - name: Compilar la web y sincronizar con Android
+        run: |
+          pnpm build
+          npx cap sync android
+
+      - name: Armar el APK firmado
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Renombrar a Finanza.apk
+        run: |
+          apk=$(ls android/app/build/outputs/apk/release/*.apk | head -n 1)
+          echo "APK encontrado: $apk"
+          cp "$apk" Finanza.apk
+
+      # El tag `latest` debe apuntar al commit nuevo en cada ejecución. Lo más
+      # fiable es borrar la Release junto con su tag y crearla de nuevo; el
+      # `|| true` cubre la primera vez, cuando todavía no existe.
+      - name: Quitar la Release anterior
+        run: gh release delete latest --cleanup-tag --yes || true
+
+      - name: Publicar la Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          target_commitish: ${{ github.sha }}
+          name: Finanza (última versión)
+          prerelease: false
+          make_latest: true
+          overwrite_files: true
+          files: Finanza.apk
