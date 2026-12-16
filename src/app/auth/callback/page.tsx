@@ -49,7 +49,7 @@ export default function AuthCallbackPage() {
       .then((outcome) => {
         if (cancelled) return
         if (outcome.to === '/inicio/') router.replace('/inicio/')
-        else router.replace(`/login/?error=${isClosedSignupError(outcome.message) ? 'closed' : 'generic'}`)
+        else router.replace(`/login/?error=${isClosedSignupError(outcome.message) ? 'closed' : 'link'}`)
       })
     return () => {
       cancelled = true

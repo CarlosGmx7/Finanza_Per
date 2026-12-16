@@ -4,13 +4,31 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { createClient } from '@/lib/supabase/client'
 import { isClosedSignupError } from '@/lib/supabase/errors'
+import { authRedirectUrl } from '@/lib/native'
 
-type Problem = 'closed' | 'generic' | null
+type Problem = 'closed' | 'generic' | 'link' | 'rateLimit' | null
+
+/** Segundos antes de poder pedir otro enlace. */
+const RESEND_SECONDS = 60
 
 /** `?error=closed|…` que deja /auth/callback/ al fallar (se lee en el navegador: la página es estática). */
 function errorFromUrl(): Problem {
   const error = new URLSearchParams(window.location.search).get('error')
-  return error === 'closed' ? 'closed' : error ? 'generic' : null
+  if (error === 'closed') return 'closed'
+  if (error === 'link') return 'link'
+  return error ? 'generic' : null
+}
+
+/** Supabase limita los correos por hora: 429 o `over_email_send_rate_limit`. */
+function isRateLimitError(error: { status?: number; code?: string }): boolean {
+  return error.status === 429 || error.code === 'over_email_send_rate_limit'
+}
+
+const PROBLEM_KEY = { closed: 'closed', generic: 'genericError', link: 'linkExpired', rateLimit: 'rateLimit' } as const
+
+function problemFor(error: { message: string; status?: number; code?: string }): Exclude<Problem, null> {
+  if (isRateLimitError(error)) return 'rateLimit'
+  return isClosedSignupError(error.message) ? 'closed' : 'generic'
 }
 
 export function LoginForm() {
@@ -20,6 +38,7 @@ export function LoginForm() {
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(false)
   const [problem, setProblem] = useState<Problem>(null)
+  const [cooldown, setCooldown] = useState(0)
 
   useEffect(() => {
     const supabase = createClient()
@@ -42,27 +61,35 @@ export function LoginForm() {
     }
   }, [router])
 
-  const redirectTo = () => `${window.location.origin}/auth/callback`
+  // Cuenta regresiva del botón "Enviar otro enlace".
+  useEffect(() => {
+    if (cooldown <= 0) return
+    const id = setTimeout(() => setCooldown((c) => c - 1), 1000)
+    return () => clearTimeout(id)
+  }, [cooldown])
 
-  async function sendLink(e: FormEvent) {
-    e.preventDefault()
+  async function sendLink(e?: FormEvent) {
+    e?.preventDefault()
     const supabase = createClient()
     if (!supabase) return
     setBusy(true)
     setProblem(null)
     setSent(false)
-    const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo() } })
+    const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: authRedirectUrl() } })
     setBusy(false)
-    if (error) setProblem(isClosedSignupError(error.message) ? 'closed' : 'generic')
-    else setSent(true)
+    if (error) setProblem(problemFor(error))
+    else {
+      setSent(true)
+      setCooldown(RESEND_SECONDS)
+    }
   }
 
   async function google() {
     const supabase = createClient()
     if (!supabase) return
     setProblem(null)
-    const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirectTo() } })
-    if (error) setProblem(isClosedSignupError(error.message) ? 'closed' : 'generic')
+    const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: authRedirectUrl() } })
+    if (error) setProblem(problemFor(error))
   }
 
   return (
@@ -91,9 +118,19 @@ export function LoginForm() {
           </button>
         </form>
         {sent && (
-          <p role="status" className="text-sm text-accent-text">
-            {t('sent')}
-          </p>
+          <div className="flex flex-col gap-3">
+            <p role="status" className="text-sm text-accent-text">
+              {t('sent')}
+            </p>
+            <button
+              type="button"
+              onClick={() => sendLink()}
+              disabled={busy || cooldown > 0}
+              className="min-h-11 rounded-xl border border-border px-4 py-3 font-medium disabled:opacity-60"
+            >
+              {cooldown > 0 ? t('resendIn', { seconds: cooldown }) : t('resend')}
+            </button>
+          </div>
         )}
         <div className="flex items-center gap-3 text-sm text-muted">
           <span className="h-px flex-1 bg-border" />
@@ -105,7 +142,7 @@ export function LoginForm() {
         </button>
         {problem && (
           <p role="alert" className="text-sm text-danger">
-            {problem === 'closed' ? t('closed') : t('genericError')}
+            {t(PROBLEM_KEY[problem])}
           </p>
         )}
       </div>

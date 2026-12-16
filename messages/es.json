@@ -11,11 +11,15 @@
     "emailPlaceholder": "tu@correo.com",
     "sendLink": "Enviarme el enlace",
     "sending": "Enviando...",
-    "sent": "Revisa tu correo: te enviamos un enlace para entrar.",
+    "sent": "Revisa tu correo y abre el enlace en este dispositivo.",
+    "resend": "Enviar otro enlace",
+    "resendIn": "Enviar otro enlace ({seconds} s)",
     "or": "o",
     "google": "Continuar con Google",
     "closed": "Esta app aún es solo por invitación.",
-    "genericError": "No pudimos iniciar sesión. Inténtalo de nuevo."
+    "genericError": "No pudimos iniciar sesión. Inténtalo de nuevo.",
+    "rateLimit": "Ya enviamos varios correos; espera unos minutos e inténtalo de nuevo.",
+    "linkExpired": "El enlace venció o ya se usó. Pide otro."
   },
   "onboarding": {
     "stepOf": "Paso {current} de {total}",

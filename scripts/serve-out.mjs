@@ -1,11 +1,11 @@
 // Servidor estático mínimo para la exportación `out/` (pruebas E2E y revisión local).
 // Resuelve `ruta/` → `ruta/index.html`, redirige `ruta` → `ruta/` si es una carpeta y responde 404 con `404.html`.
-// Uso: node scripts/serve-out.mjs [puerto]  (por defecto 3100)
+// Uso: node scripts/serve-out.mjs [puerto]  (por defecto 3100). `OUT_DIR` sirve otra carpeta en vez de `out/`.
 import { createReadStream, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import path from 'node:path'
 
-const ROOT = path.resolve('out')
+const ROOT = path.resolve(process.env.OUT_DIR ?? 'out')
 const PORT = Number(process.argv[2] ?? process.env.PORT ?? 3100)
 
 const TYPES = {
