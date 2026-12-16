@@ -38,13 +38,14 @@ describe('computeBudget', () => {
     expect(b.disponible).toBe(0)
   })
 
-  it('asignar a categorías mueve a Disponible', () => {
+  it('un tope no descuenta lo disponible; el gasto sí', () => {
     const al = [alloc('categoria', 'comida', 300000)]
     let b = mk({ tx: base, al })
-    expect(b.porAsignar).toBe(700000)
+    expect(b.porAsignar).toBe(1000000)
     expect(b.disponible).toBe(300000)
     b = mk({ tx: [...base, gasto(120000)], al })
     expect(b.disponible).toBe(180000)
+    expect(b.porAsignar).toBe(880000)
     expect(b.categories[0]).toEqual({ categoryId: 'comida', assigned: 300000, spent: 120000, remaining: 180000, status: 'ok' })
   })
 
@@ -68,7 +69,7 @@ describe('computeBudget', () => {
     const b = mk({ tx: base, al: [...al, alloc('fijo', 'spotify', 16900)] })
     expect(b.disponible).toBe(300000)
     expect(b.apartadoFijos).toBe(16900)
-    expect(b.porAsignar).toBe(700000 - 16900)
+    expect(b.porAsignar).toBe(1000000 - 16900)
     expect(b.fixed[0].status).toBe('apartado')
   })
 
@@ -89,8 +90,8 @@ describe('computeBudget', () => {
     expect(b.colchon).toBe(50000)
   })
 
-  it('borrar un ingreso ya repartido deja Por asignar negativo', () => {
-    const b = mk({ tx: [], al: [alloc('categoria', 'comida', 500000)] })
+  it('borrar un ingreso ya gastado deja lo disponible negativo', () => {
+    const b = mk({ tx: [gasto(500000)], al: [alloc('categoria', 'comida', 500000)] })
     expect(b.porAsignar).toBe(-500000)
   })
 
@@ -113,8 +114,7 @@ describe('computeBudget', () => {
     expect(b.categories.map((c) => c.categoryId)).toEqual(['comida', 'ocio'])
     expect(b.libreRatio).toBe(0)
     const c = mk({ tx: [...base, gasto(100000)], al: [alloc('categoria', 'comida', 400000)] })
-    // libre 600.000 frente a 300.000 que quedan en el tope de Comida
-    expect(c.libreRatio).toBeCloseTo(600000 / 900000)
+    expect(c.libreRatio).toBeCloseTo(0.75)
   })
 
   it('un ingreso con fecha futura no cuenta en Por asignar hasta su fecha', () => {
@@ -146,36 +146,37 @@ describe('computeBudget', () => {
       computeBudget({ transactions: [ingreso(955000), ...tx], allocations: al, categories: [comida, ocio, salud], fixedPayments: [], today: '2026-12-10', monthStartDay: 1 })
     const tope = [alloc('categoria', 'salud', 500000)]
 
-    it('fijar un tope de 500.000 con 955.000 deja 455.000 libres y 500.000 en topes', () => {
+    it('poner un tope no descuenta lo disponible', () => {
       const b = run([], tope)
-      expect(b.porAsignar).toBe(455000)
+      expect(b.porAsignar).toBe(955000)
       expect(b.enTopes).toBe(500000)
     })
 
-    it('gastar dentro del tope no cambia lo libre, solo lo que queda en el tope', () => {
+    it('un gasto en la categoría con tope sí descuenta lo disponible y lo que queda del tope', () => {
       const b = run([gasto(100000, '2026-12-05', 'salud')], tope)
-      expect(b.porAsignar).toBe(455000)
+      expect(b.porAsignar).toBe(855000)
       expect(b.enTopes).toBe(400000)
+      expect(b.gastadoPeriodo).toBe(100000)
     })
 
-    it('gastar en una categoría sin tope sale de lo libre', () => {
-      expect(run([gasto(50000, '2026-12-05', 'comida')], tope).porAsignar).toBe(405000)
+    it('un gasto sin tope también descuenta lo disponible', () => {
+      expect(run([gasto(50000, '2026-12-05', 'comida')], tope).porAsignar).toBe(905000)
     })
 
-    it('pasarse del tope descuenta el exceso de lo libre y el tope queda en 0', () => {
+    it('pasarse del tope marca excedido y descuenta solo lo gastado', () => {
       const b = run([gasto(550000, '2026-12-05', 'salud')], tope)
       expect(b.porAsignar).toBe(405000)
       expect(b.enTopes).toBe(0)
       expect(b.categories.find((c) => c.categoryId === 'salud')!.status).toBe('excedido')
     })
 
-    it('bajar el tope devuelve la diferencia a lo libre', () => {
+    it('cambiar el tope no cambia lo disponible', () => {
       const b = run([gasto(100000, '2026-12-05', 'salud')], [...tope, alloc('categoria', 'salud', -300000)])
-      expect(b.porAsignar).toBe(755000)
+      expect(b.porAsignar).toBe(855000)
       expect(b.enTopes).toBe(100000)
     })
 
-    it('el mes siguiente el tope vuelve a 0 y lo gastado ya no se cuenta dos veces', () => {
+    it('el mes siguiente el tope vuelve a 0 y lo gastado se cuenta una sola vez', () => {
       const b = computeBudget({
         transactions: [ingreso(955000), gasto(100000, '2026-12-05', 'salud')],
         allocations: tope,

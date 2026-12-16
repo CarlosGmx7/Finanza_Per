@@ -58,7 +58,7 @@
     "offline": "Sin conexión. Revisa tu internet e inténtalo de nuevo.",
     "configError": "La app no está configurada: faltan los datos de conexión con la base de datos. Quien administra la app debe revisar la configuración.",
     "available": "Disponible para gastar",
-    "freePct": "{pct}% libre",
+    "freePct": "{pct}% de tus topes libre",
     "settings": "Ajustes",
     "prevMonth": "Mes anterior",
     "nextMonth": "Mes siguiente",
@@ -72,11 +72,11 @@
     "dueOn": "Vence el {date}",
     "payFixed": "Pagar {name}",
     "emptyTitle": "Aún no hay nada repartido",
-    "emptyBody": "Reparte tu plata: ponle un tope mensual a cada categoría y aparta tus pagos fijos.",
+    "emptyBody": "Ponle un tope mensual a tus categorías para ver cuánto te queda en cada una.",
     "emptyBodyNoFunds": "Cuando registres un ingreso podrás repartirlo entre tus categorías.",
     "move": "Tope",
-    "inCaps": "En topes por gastar",
-    "editCap": "Editar tope de {name}"
+    "editCap": "Editar tope de {name}",
+    "spentMonth": "Gastado este mes"
   },
   "nav": {
     "label": "Navegación principal",
@@ -128,7 +128,7 @@
     "categoriesTitle": "Topes del mes",
     "categoryAmount": "Tope de {name}",
     "repeat": "Repetir lo del mes pasado",
-    "overflow": "Estás repartiendo más de lo que tienes disponible.",
+    "overflow": "Estás apartando más de lo que tienes disponible.",
     "invalid": "Revisa los montos: alguno supera lo permitido.",
     "confirm": "Confirmar",
     "saving": "Guardando...",
@@ -432,14 +432,13 @@
   },
   "cap": {
     "title": "Tope de {name}",
-    "help": "Lo máximo que quieres gastar en esta categoría este mes. Puedes cambiarlo cuando quieras.",
+    "help": "El límite de lo que quieres gastar en esta categoría este mes. No aparta plata: tu disponible solo baja cuando registras un gasto.",
     "spent": "Llevas gastado <amount></amount> este mes.",
     "amount": "Tope del mes",
-    "max": "Máximo: {amount}",
-    "freeAfter": "Te quedarían <amount></amount> disponibles para gastar.",
-    "tooMuch": "No tienes tanta plata libre para este tope.",
     "confirm": "Guardar tope",
     "saving": "Guardando...",
-    "error": "No pudimos guardar el tope. Inténtalo de nuevo."
+    "error": "No pudimos guardar el tope. Inténtalo de nuevo.",
+    "leftAfter": "Te quedarían <amount></amount> por gastar en este tope.",
+    "overAfter": "Ya te pasarías por <amount></amount>."
   }
 }

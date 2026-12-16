@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test'
 import { demoData, seedDemo } from './fixtures'
 
-test('Inicio muestra lo disponible, lo que queda en topes, categorías y próximos pagos', async ({ page }) => {
+test('Inicio muestra lo disponible, lo gastado, categorías y próximos pagos', async ({ page }) => {
   await seedDemo(page)
   await page.goto('/inicio')
 
   await expect(page.getByText('Hola, Carlos')).toBeVisible()
-  await expect(page.getByTestId('en-topes')).toHaveText(/\$\s?180\.000/)
+  await expect(page.getByTestId('gastado-mes')).toHaveText(/\$\s?170\.000/)
   await expect(page.getByText('Disponible para gastar')).toBeVisible()
   await expect(page.getByTestId('por-asignar')).toHaveText(/\$\s?650\.000/)
   await expect(page.getByRole('button', { name: 'Repartir ingreso' })).toBeVisible()
@@ -25,7 +25,7 @@ test('el selector de mes cambia el periodo visto', async ({ page }) => {
   const current = await label.textContent()
   await page.getByRole('button', { name: 'Mes anterior' }).click()
   await expect(label).not.toHaveText(current!)
-  await expect(page.getByTestId('en-topes')).toHaveText(/^\$\s?0$/)
+  await expect(page.getByTestId('gastado-mes')).toHaveText(/^\$\s?0$/)
   await page.getByRole('button', { name: 'Mes siguiente' }).click()
   await expect(label).toHaveText(current!)
 })
@@ -62,9 +62,9 @@ test('muestra "Por pagar" en un fijo vencido', async ({ page }) => {
   await expect(page.getByTestId('fixed-Spotify')).toContainText('Por pagar')
 })
 
-test('oculta Repartir ingreso cuando Por asignar no es positivo', async ({ page }) => {
+test('oculta Repartir ingreso cuando lo disponible no es positivo', async ({ page }) => {
   const ingreso = demoData().transactions[0]
-  await seedDemo(page, { transactions: [{ ...ingreso, amount: 350000 }] })
+  await seedDemo(page, { transactions: [{ ...ingreso, amount: 170000 }, ...demoData().transactions.slice(1)] })
   await page.goto('/inicio')
   await expect(page.getByTestId('por-asignar')).toHaveText(/^\$\s?0$/)
   await expect(page.getByRole('button', { name: 'Repartir ingreso' })).toHaveCount(0)
@@ -99,8 +99,8 @@ test('inicio: franja, anillo y pestaña activa', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/inicio')
   await expect(page.getByTestId('page-band')).toBeVisible()
-  await expect(page.getByTestId('free-ring')).toHaveAttribute('data-pct', '78') // 650.000 libres de 830.000 (650.000 + 180.000 en topes)
-  await expect(page.getByTestId('free-ring')).toHaveAttribute('aria-label', '78% libre')
+  await expect(page.getByTestId('free-ring')).toHaveAttribute('data-pct', '51') // quedan 180.000 de 350.000 en topes
+  await expect(page.getByTestId('free-ring')).toHaveAttribute('aria-label', '51% de tus topes libre')
   await expect(page.getByTestId('bottom-bar').getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page')
 })
 

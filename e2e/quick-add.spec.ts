@@ -5,7 +5,7 @@ test('registrar un gasto: monto, categoría, Guardar', async ({ page }) => {
   await seedDemo(page)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/inicio')
-  await expect(page.getByTestId('en-topes')).toHaveText(/\$\s?180\.000/)
+  await expect(page.getByTestId('por-asignar')).toHaveText(/\$\s?650\.000/)
 
   await page.getByTestId('bottom-bar').getByRole('button', { name: 'Registrar' }).click()
   const dialog = page.getByRole('dialog', { name: 'Registrar' })
@@ -25,7 +25,7 @@ test('registrar un gasto: monto, categoría, Guardar', async ({ page }) => {
   await expect(page.getByRole('dialog')).toHaveCount(0)
   // Comida: 50.000 + 18.000 gastado de 200.000 asignado
   await expect(page.getByTestId('cat-Comida')).toContainText('$ 68.000')
-  await expect(page.getByTestId('en-topes')).toHaveText(/\$\s?162\.000/)
+  await expect(page.getByTestId('por-asignar')).toHaveText(/\$\s?632\.000/)
 })
 
 test('registrar un ingreso ocasional abre Repartir', async ({ page }) => {

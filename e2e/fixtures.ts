@@ -31,7 +31,7 @@ export function demoData(overrides: Partial<FinanceData> = {}): FinanceData {
     fixedPayments: [{ id: 'fx-spotify', name: 'Spotify', amount: 20000, dayOfMonth: 28, categoryId: id('Ocio'), debtId: null, active: true }],
     debts: [],
     transactions: [
-      { id: 'tx-ingreso', kind: 'ingreso', date: start, amount: 1000000, incomeTypeId: 'inc-0', note: null },
+      { id: 'tx-ingreso', kind: 'ingreso', date: start, amount: 820000, incomeTypeId: 'inc-0', note: null },
       { id: 'tx-g1', kind: 'gasto', date: start, amount: 50000, categoryId: id('Comida'), note: null },
       { id: 'tx-g2', kind: 'gasto', date: start, amount: 95000, categoryId: id('Ocio'), note: null },
       { id: 'tx-g3', kind: 'gasto', date: start, amount: 25000, categoryId: id('Transporte'), note: null },

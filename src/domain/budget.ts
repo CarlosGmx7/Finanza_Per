@@ -16,10 +16,15 @@ export type FixedStatus = 'sin_apartar' | 'parcial' | 'apartado' | 'pagado'
 export interface FixedLine { fixedPaymentId: Id; dueDate: ISODate; amount: Money; reserved: Money; paid: Money | null; status: FixedStatus; isDue: boolean }
 export interface BudgetSnapshot {
   period: Period
-  /** Libre para gastar: plata sin tope ni pago fijo. Ya descuenta lo gastado sin tope o por encima del tope este mes. */
+  /**
+   * Disponible para gastar: lo que entró menos lo gastado, los abonos, el colchón y lo apartado o pagado de fijos.
+   * Los topes de categoría NO apartan plata: son solo un límite; lo disponible baja cuando registras el gasto.
+   */
   porAsignar: Money
   /** Lo que queda por gastar dentro de los topes del periodo visto (solo saldos positivos). */
   enTopes: Money
+  /** Total gastado en el periodo visto. */
+  gastadoPeriodo: Money
   disponible: Money
   libreRatio: number
   categories: CategoryLine[]
@@ -51,12 +56,11 @@ export function computeBudget(input: BudgetInput): BudgetSnapshot {
   for (const t of transactions) {
     // Un ingreso con fecha futura aún no está disponible para repartir.
     if (t.kind === 'saldo_inicial' || (t.kind === 'ingreso' && t.date <= today)) porAsignar += t.amount
-    else if (t.kind === 'gasto' && t.date < P.start) porAsignar -= t.amount
+    else if (t.kind === 'gasto') porAsignar -= t.amount
     else if (t.kind === 'abono') porAsignar -= t.amount
   }
   for (const a of allocations) {
-    if (a.bucket === 'categoria' && a.periodStart === P.start) porAsignar -= a.amount
-    else if (a.bucket === 'colchon') porAsignar -= a.amount
+    if (a.bucket === 'colchon') porAsignar -= a.amount
   }
   const pairs = new Set([...reservedByPair.keys(), ...paidByPair.keys()])
   let apartadoFijos = 0
@@ -68,16 +72,6 @@ export function computeBudget(input: BudgetInput): BudgetSnapshot {
       apartadoFijos += r
     }
   }
-  // Gastos de este mes sin tope o por encima del tope: salen de lo libre (lo que está dentro del tope ya se descontó al fijarlo).
-  const capByCat = new Map<string, number>()
-  const spentNowByCat = new Map<string, number>()
-  for (const a of allocations) {
-    if (a.bucket === 'categoria' && a.bucketId && a.periodStart === P.start) add(capByCat, a.bucketId, a.amount)
-  }
-  for (const t of transactions) {
-    if (t.kind === 'gasto' && inPeriod(t.date, P)) add(spentNowByCat, t.categoryId, t.amount)
-  }
-  for (const [cat, spent] of spentNowByCat) porAsignar -= Math.max(spent - Math.max(capByCat.get(cat) ?? 0, 0), 0)
   const colchon = allocations.filter((a) => a.bucket === 'colchon').reduce((s, a) => s + a.amount, 0)
 
   // Categorías en el periodo visto.
@@ -118,9 +112,10 @@ export function computeBudget(input: BudgetInput): BudgetSnapshot {
     .filter((l) => !isPast || l.reserved > 0 || l.paid !== null)
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
 
-  // Parte de tu plata que está libre (frente a lo que queda en topes y lo apartado para fijos).
-  const total = Math.max(porAsignar, 0) + enTopes + apartadoFijos
-  const libreRatio = total > 0 ? Math.min(1, Math.max(0, porAsignar / total)) : 0
+  const totalAssigned = categoryLines.reduce((s, l) => s + l.assigned, 0)
+  const gastadoPeriodo = categoryLines.reduce((s, l) => s + l.spent, 0)
+  // Parte de tus topes que aún no has gastado.
+  const libreRatio = totalAssigned > 0 ? Math.min(1, Math.max(0, disponible / totalAssigned)) : 0
 
-  return { period: V, porAsignar, enTopes, disponible, libreRatio, categories: categoryLines, fixed, apartadoFijos, colchon }
+  return { period: V, porAsignar, enTopes, gastadoPeriodo, disponible, libreRatio, categories: categoryLines, fixed, apartadoFijos, colchon }
 }

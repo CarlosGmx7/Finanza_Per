@@ -10,7 +10,7 @@ const snap = (porAsignar: number, fixed: FixedLine[] = [
   line('prestamo', '2026-12-15', 450000),
   line('spotify', '2026-12-12', 16900),
 ]): BudgetSnapshot => ({
-  period: { start: '2026-12-01', end: '2027-01-01' }, porAsignar, enTopes: 0, disponible: 0, libreRatio: 0,
+  period: { start: '2026-12-01', end: '2027-01-01' }, porAsignar, enTopes: 0, gastadoPeriodo: 0, disponible: 0, libreRatio: 0,
   categories: [], fixed, apartadoFijos: 0, colchon: 0,
 })
 const debt: Debt = { id: 'd1', name: 'Tarjeta', lender: null, monthlyRate: 0.02, installment: 100000, paymentDay: 5, startDate: '2026-01-01', startingBalance: 5000000 }

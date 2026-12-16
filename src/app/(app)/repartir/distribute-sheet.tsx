@@ -99,8 +99,10 @@ function DistributeForm({ data, snapshot, income, onClose }: { data: FinanceData
   const fixedTotal = sum(fixedRows.map((f) => fixed[f.fixedPaymentId] ?? 0))
   const catsTotal = sum(Object.values(cats))
   // Lo ya escrito está descontado en snapshot.porAsignar: no se cuenta dos veces.
-  const total = (done.allocations ? 0 : fixedTotal + cushionValue + catsTotal) + (done.abono ? 0 : debtValue)
-  const counter = snapshot.porAsignar - total
+  // Los topes de categoría no apartan plata: no bajan el contador, solo fijos, colchón y abono.
+  const reserved = (done.allocations ? 0 : fixedTotal + cushionValue) + (done.abono ? 0 : debtValue)
+  const total = reserved + (done.allocations ? 0 : catsTotal)
+  const counter = snapshot.porAsignar - reserved
   const invalid =
     (!done.allocations && fixedRows.some((f) => (fixed[f.fixedPaymentId] ?? 0) > (pendingById.get(f.fixedPaymentId) ?? 0))) ||
     (!done.abono && !!debtEntry && debtValue > debtEntry.balance)
@@ -108,13 +110,12 @@ function DistributeForm({ data, snapshot, income, onClose }: { data: FinanceData
 
   const sim = !done.abono && debtEntry && debtValue > 0 ? simulateExtraPayment(debtEntry.balance, debtEntry.debt.monthlyRate, debtEntry.debt.installment, debtValue) : null
 
+  // Copia los topes del mes pasado tal cual (un tope no gasta plata, así que no se recorta).
   const repeatLast = () => {
-    let left = Math.max(snapshot.porAsignar - (done.allocations ? 0 : fixedTotal + cushionValue) - (done.abono ? 0 : debtValue), 0)
     const next: Record<string, Money> = {}
     for (const c of categories) {
-      const amount = Math.min(Math.max(prevAssigned.get(c.id) ?? 0, 0), left)
+      const amount = Math.max(prevAssigned.get(c.id) ?? 0, 0)
       if (amount > 0) next[c.id] = amount
-      left -= amount
     }
     setCats(next)
   }

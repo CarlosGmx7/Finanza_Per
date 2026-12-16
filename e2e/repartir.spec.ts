@@ -43,21 +43,17 @@ test('repartir un ingreso extra: fijos, abono sugerido y categoría', async ({ p
   await expect(dialog.getByTestId('debt-savings')).toContainText('Tu cuota baja a')
   await dialog.getByRole('button', { name: 'Reducir plazo' }).click()
 
-  // más de lo disponible: Confirmar deshabilitado
+  // un tope no aparta plata: no baja el contador
   const comida = dialog.getByLabel('Tope de Comida')
   const confirm = dialog.getByRole('button', { name: 'Confirmar' })
-  await comida.fill('900000')
-  await expect(dialog.getByTestId('distribute-counter')).toHaveClass(/text-danger/)
-  await expect(confirm).toBeDisabled()
-
   await comida.fill('200000')
-  await expect(dialog.getByTestId('distribute-counter')).toHaveText(/\$\s?680\.000/)
+  await expect(dialog.getByTestId('distribute-counter')).toHaveText(/\$\s?880\.000/)
   await expect(confirm).toBeEnabled()
   await confirm.click()
 
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByTestId('cat-Comida')).toContainText('$ 400.000')
-  await expect(page.getByTestId('por-asignar')).toHaveText(/\$\s?680\.000/)
+  await expect(page.getByTestId('por-asignar')).toHaveText(/\$\s?880\.000/)
   const saved = await page.evaluate(() => JSON.parse(window.localStorage.getItem('finanza-demo')!))
   const abono = saved.transactions.find((t: { kind: string }) => t.kind === 'abono')
   expect(abono).toMatchObject({ amount: 300000, debtId: 'debt-1', mode: 'plazo' })
@@ -72,14 +68,14 @@ test('un fallo parcial se reintenta sin duplicar el abono ni los apartados', asy
   await registerExtraIncome(page)
   const dialog = page.getByRole('dialog', { name: 'Repartir' })
   await dialog.getByLabel('Tope de Comida').fill('200000')
-  await expect(dialog.getByTestId('distribute-counter')).toHaveText(/\$\s?680\.000/)
+  await expect(dialog.getByTestId('distribute-counter')).toHaveText(/\$\s?880\.000/)
 
   await page.evaluate(() => ((window as unknown as { __failNext: string }).__failNext = 'addAllocations'))
   const confirm = dialog.getByRole('button', { name: 'Confirmar' })
   await confirm.click()
   await expect(dialog.getByRole('alert')).toContainText('Una parte ya quedó guardada')
   // el abono ya está descontado de Por asignar, pero el contador no lo cuenta dos veces
-  await expect(dialog.getByTestId('distribute-counter')).toHaveText(/\$\s?680\.000/)
+  await expect(dialog.getByTestId('distribute-counter')).toHaveText(/\$\s?880\.000/)
   await expect(confirm).toBeEnabled()
 
   await confirm.click()
@@ -87,7 +83,7 @@ test('un fallo parcial se reintenta sin duplicar el abono ni los apartados', asy
   const saved = await page.evaluate(() => JSON.parse(window.localStorage.getItem('finanza-demo')!))
   expect(saved.transactions.filter((t: { kind: string }) => t.kind === 'abono')).toHaveLength(1)
   expect(saved.allocations.filter((a: { bucket: string }) => a.bucket === 'fijo')).toHaveLength(2)
-  await expect(page.getByTestId('por-asignar')).toHaveText(/\$\s?680\.000/)
+  await expect(page.getByTestId('por-asignar')).toHaveText(/\$\s?880\.000/)
 })
 
 test('si falla el abono, editar el monto y reintentar escribe lo que se ve', async ({ page }) => {
@@ -172,7 +168,7 @@ test('abono reduciendo cuota actualiza la cuota de la deuda y del pago fijo', as
   expect(saved.fixedPayments.find((f: { id: string }) => f.id === 'fx-prestamo').amount).toBe(saved.debts[0].installment)
 })
 
-test('Repetir lo del mes pasado recorta a lo disponible', async ({ page }) => {
+test('Repetir lo del mes pasado copia los topes tal cual', async ({ page }) => {
   const msd = base.profile.monthStartDay
   const prev = shiftPeriod(getPeriod(localToday(), msd), msd, -1).start
   const old = (name: string, amount: number, n: number) => ({ id: `old-${n}`, date: prev, periodStart: prev, bucket: 'categoria' as const, bucketId: `cat-${name}`, amount })
@@ -181,54 +177,40 @@ test('Repetir lo del mes pasado recorta a lo disponible', async ({ page }) => {
   await page.goto('/inicio')
   await page.getByRole('button', { name: 'Repartir ingreso' }).click()
   const dialog = page.getByRole('dialog', { name: 'Repartir' })
-  // Por asignar 650.000 - Spotify 20.000 = 630.000 disponibles
+  // Disponible 650.000 - Spotify 20.000 = 630.000; los topes copiados no lo cambian
   await expect(dialog.getByTestId('distribute-counter')).toHaveText(/\$\s?630\.000/)
   await dialog.getByRole('button', { name: 'Repetir lo del mes pasado' }).click()
   await expect(dialog.getByLabel('Tope de Comida')).toHaveValue('500000')
-  await expect(dialog.getByLabel('Tope de Ocio')).toHaveValue('130000')
-  await expect(dialog.getByTestId('distribute-counter')).toHaveText(/Disponible: \$\s?0$/)
+  await expect(dialog.getByLabel('Tope de Ocio')).toHaveValue('300000')
+  await expect(dialog.getByTestId('distribute-counter')).toHaveText(/Disponible: \$\s?630\.000$/)
   await expect(dialog.getByRole('button', { name: 'Confirmar' })).toBeEnabled()
 })
 
-test('editar el tope de Comida mueve la plata entre lo disponible y el tope', async ({ page }) => {
+test('cambiar el tope de Comida no cambia lo disponible', async ({ page }) => {
   await seedDemo(page)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/inicio')
-  // Comida: tope 200.000, gastado 50.000. Disponible 650.000, en topes 180.000.
+  // Comida: tope 200.000, gastado 50.000. Disponible 650.000.
   await page.getByRole('button', { name: 'Editar tope de Comida' }).click()
   const dialog = page.getByRole('dialog', { name: 'Tope de Comida' })
   const save = dialog.getByRole('button', { name: 'Guardar tope' })
   await expect(dialog.getByLabel('Tope del mes')).toHaveValue('200000')
   await expect(save).toBeDisabled()
-  await dialog.getByLabel('Tope del mes').fill('999999999')
-  await expect(dialog.getByRole('alert')).toContainText('No tienes tanta plata libre')
-  await expect(save).toBeDisabled()
   await dialog.getByLabel('Tope del mes').fill('300000')
-  await expect(dialog.getByTestId('cap-free-after')).toContainText('$ 550.000')
+  await expect(dialog.getByTestId('cap-left')).toContainText('$ 250.000')
   await save.click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page.getByTestId('por-asignar')).toHaveText(/\$\s?550\.000/)
-  await expect(page.getByTestId('en-topes')).toHaveText(/\$\s?280\.000/)
+  await expect(page.getByTestId('por-asignar')).toHaveText(/\$\s?650\.000/)
+  await expect(page.getByTestId('cat-Comida')).toContainText('$ 300.000')
 
-  // Bajarlo por debajo de lo gastado: vuelve la diferencia y el exceso (30.000) sale de lo disponible.
+  // Por debajo de lo gastado: avisa el exceso y la categoría queda excedida; lo disponible no cambia.
   await page.getByRole('button', { name: 'Editar tope de Comida' }).click()
   await dialog.getByLabel('Tope del mes').fill('20000')
-  await expect(dialog.getByTestId('cap-free-after')).toContainText('$ 800.000')
+  await expect(dialog.getByTestId('cap-left')).toContainText('$ 30.000')
   await save.click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page.getByTestId('por-asignar')).toHaveText(/\$\s?800\.000/)
+  await expect(page.getByTestId('por-asignar')).toHaveText(/\$\s?650\.000/)
   await expect(page.getByTestId('cat-Comida').getByRole('progressbar')).toHaveAttribute('data-status', 'excedido')
-})
-
-test('un gasto sin tope sale de lo disponible', async ({ page }) => {
-  await seedDemo(page)
-  await page.goto('/inicio')
-  await page.getByRole('button', { name: 'Editar tope de Comida' }).click()
-  await page.getByRole('dialog', { name: 'Tope de Comida' }).getByLabel('Tope del mes').fill('0')
-  await page.getByRole('button', { name: 'Guardar tope' }).click()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-  // 650.000 + 200.000 del tope - 50.000 ya gastados en Comida sin tope
-  await expect(page.getByTestId('por-asignar')).toHaveText(/\$\s?800\.000/)
 })
 
 test('el panel atrapa el foco con Tab y bloquea el scroll del fondo', async ({ page }) => {

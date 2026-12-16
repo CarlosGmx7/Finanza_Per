@@ -43,7 +43,7 @@ test('el interruptor hormiga solo existe para gasto y exige un tipo', async ({ p
 
   // sigue descontando de su categoría: Comida 50.000 + 5.000
   await expect(page.getByTestId('cat-Comida')).toContainText('$ 55.000')
-  await expect(page.getByTestId('en-topes')).toHaveText(/\$\s?175\.000/)
+  await expect(page.getByTestId('por-asignar')).toHaveText(/\$\s?645\.000/)
 
   await page.goto('/movimientos')
   await page.getByLabel('Categoría', { exact: true }).selectOption({ label: 'Comida' })

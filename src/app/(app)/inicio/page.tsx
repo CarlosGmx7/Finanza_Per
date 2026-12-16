@@ -75,8 +75,8 @@ export default function InicioPage() {
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-accent/10 p-3">
           <p className="text-sm">
-            <span className="text-text">{t('inCaps')}</span>{' '}
-            <MoneyText amount={budget.enTopes} className="font-semibold" data-testid="en-topes" />
+            <span className="text-text">{t('spentMonth')}</span>{' '}
+            <MoneyText amount={budget.gastadoPeriodo} className="font-semibold" data-testid="gastado-mes" />
           </p>
           {canDistribute && !isEmpty && distributeButton}
         </div>

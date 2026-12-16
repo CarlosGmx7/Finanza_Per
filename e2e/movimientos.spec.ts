@@ -40,7 +40,7 @@ test('editar el monto de un gasto actualiza Inicio', async ({ page }) => {
   await expect(page.getByTestId('tx-gasto')).toContainText('70.000')
   await page.getByTestId('side-menu').or(page.getByTestId('bottom-bar')).getByRole('link', { name: 'Inicio' }).first().click()
   // Disponible: 180.000 - 20.000 más gastados en Comida
-  await expect(page.getByTestId('en-topes')).toHaveText(/\$\s?160\.000/)
+  await expect(page.getByTestId('por-asignar')).toHaveText(/\$\s?630\.000/)
 })
 
 test('eliminar pide confirmación', async ({ page }) => {
@@ -59,7 +59,7 @@ test('eliminar pide confirmación', async ({ page }) => {
   await expect(page.getByTestId('tx-gasto')).toHaveCount(0)
 })
 
-test('eliminar un ingreso ya repartido deja Por asignar en rojo, sin errores', async ({ page }) => {
+test('eliminar un ingreso ya repartido deja lo disponible en rojo, sin errores', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await seedDemo(page, { transactions: demoData().transactions })
@@ -71,7 +71,7 @@ test('eliminar un ingreso ya repartido deja Por asignar en rojo, sin errores', a
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.getByTestId('side-menu').or(page.getByTestId('bottom-bar')).getByRole('link', { name: 'Inicio' }).first().click()
   const porAsignar = page.getByTestId('por-asignar')
-  await expect(porAsignar).toHaveText(/^-\$\s?350\.000$/)
+  await expect(porAsignar).toHaveText(/^-\$\s?170\.000$/)
   await expect(porAsignar).toHaveClass(/text-danger/)
   expect(errors).toEqual([])
 })
