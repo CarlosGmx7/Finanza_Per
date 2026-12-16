@@ -73,3 +73,10 @@ test('/login/?error=closed muestra que no se pudo crear la cuenta', async ({ pag
   await page.goto('/login/?error=closed')
   await expect(page.locator('p[role="alert"]')).toContainText('No pudimos crear tu cuenta.')
 })
+
+test('la política de privacidad abre sin sesión desde el login', async ({ page }) => {
+  await page.goto('/login/')
+  await page.getByRole('link', { name: 'Política de privacidad' }).click()
+  await expect(page).toHaveURL(/\/privacidad\/$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Política de privacidad' })).toBeVisible()
+})

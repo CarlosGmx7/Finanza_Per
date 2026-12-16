@@ -156,6 +156,9 @@ export function LoginForm() {
           </p>
         )}
       </div>
+      <a href="/privacidad/" className="text-center text-xs text-muted underline">
+        {t('privacy')}
+      </a>
     </main>
   )
 }
