@@ -78,7 +78,10 @@
     "editCap": "Editar tope de {name}",
     "spentMonth": "Gastado este mes",
     "afterFixed": "Después de gastos fijos:",
-    "fixedBadge": "Fijo"
+    "fixedBadge": "Fijo",
+    "fixedDone": "Ya cumpliste este gasto fijo este mes. ¿Lo quitas de fijos?",
+    "fixedRemove": "Quitar de fijos",
+    "fixedKeep": "Mantener"
   },
   "nav": {
     "label": "Navegación principal",

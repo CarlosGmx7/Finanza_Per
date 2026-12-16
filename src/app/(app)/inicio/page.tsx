@@ -4,8 +4,8 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { Settings } from 'lucide-react'
 import { getPeriod, localToday, shiftPeriod } from '@/domain/period'
-import type { ISODate } from '@/domain/types'
-import { useBudget, useFinanceData } from '@/data/use-finance'
+import type { Category, ISODate } from '@/domain/types'
+import { useBudget, useFinanceData, useFinanceMutation } from '@/data/use-finance'
 import { CATEGORY_COLORS } from '@/ui/icons/palette'
 import { Card } from '@/ui/components/Card'
 import { ProgressBar } from '@/ui/components/ProgressBar'
@@ -17,6 +17,16 @@ import { MonthSelector } from '@/ui/components/MonthSelector'
 import { useDistribute } from '../distribute-context'
 import { CapSheet } from './cap-sheet'
 import { PayFixedSheet } from './pay-fixed-sheet'
+
+// "Mantener" en un gasto fijo cumplido: no se vuelve a preguntar en ese mes.
+const keptKey = (categoryId: string, periodStart: ISODate) => `finanza-fixed-kept:${categoryId}:${periodStart}`
+const isKept = (categoryId: string, periodStart: ISODate) => {
+  try {
+    return window.localStorage.getItem(keptKey(categoryId, periodStart)) === '1'
+  } catch {
+    return false
+  }
+}
 
 function dayLabel(date: ISODate, lang: string): string {
   const [y, m, d] = date.split('-').map(Number)
@@ -31,6 +41,8 @@ export default function InicioPage() {
   const [offset, setOffset] = useState(0)
   const [editingCap, setEditingCap] = useState<string | null>(null)
   const [paying, setPaying] = useState<string | null>(null)
+  const [, setKeptTick] = useState(0)
+  const unfix = useFinanceMutation((repo, c: Category) => repo.upsertCategory({ ...c, fixed: false }))
   const monthStartDay = data?.profile.monthStartDay ?? 1
   const viewDate = offset === 0 ? undefined : shiftPeriod(getPeriod(localToday(), monthStartDay), monthStartDay, offset).start
   const budget = useBudget(viewDate)
@@ -121,6 +133,28 @@ export default function InicioPage() {
                           </button>
                         )}
                       </div>
+                      {offset === 0 && c.fixed && l.assigned > 0 && l.spent >= l.assigned && !isKept(c.id, budget.period.start) && (
+                        <div data-testid="fixed-done" className="mb-2 flex flex-wrap items-center gap-2 rounded-xl bg-accent/10 p-2 text-sm">
+                          <span className="min-w-0 flex-1">{t('fixedDone')}</span>
+                          <button type="button" disabled={unfix.isPending} onClick={() => unfix.mutate(c)} className="min-h-11 rounded-lg px-3 font-medium text-accent-text disabled:opacity-40">
+                            {t('fixedRemove')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              try {
+                                window.localStorage.setItem(keptKey(c.id, budget.period.start), '1')
+                              } catch {
+                                // sin almacenamiento solo se oculta hasta recargar
+                              }
+                              setKeptTick((n) => n + 1)
+                            }}
+                            className="min-h-11 rounded-lg px-3 font-medium text-muted"
+                          >
+                            {t('fixedKeep')}
+                          </button>
+                        </div>
+                      )}
                       <ProgressBar value={ratio} status={l.status} label={c.name} color={c.color} darkColor={dark} />
                       <p className="num mt-1 text-xs text-muted">
                         {l.assigned === 0 && l.spent === 0

@@ -248,3 +248,37 @@ test('marcar una categoría como gasto fijo muestra el saldo después de fijos',
   const saved = await page.evaluate(() => JSON.parse(window.localStorage.getItem('finanza-demo')!))
   expect(saved.categories.find((c: { name: string }) => c.name === 'Comida').fixed).toBe(true)
 })
+
+function seedFixedPaid(page: Page) {
+  const d = demoData()
+  const start = d.transactions[0].date
+  return seedDemo(page, {
+    categories: d.categories.map((c) => (c.name === 'Comida' ? { ...c, fixed: true } : c)),
+    // Comida: tope 200.000; con este gasto llega a 200.000 → el gasto fijo se cumplió
+    transactions: [...d.transactions, { id: 'tx-comida-2', kind: 'gasto', date: start, amount: 150000, categoryId: 'cat-Comida', note: null }],
+  })
+}
+
+test('al cumplirse un gasto fijo pregunta si quitarlo de fijos', async ({ page }) => {
+  await seedFixedPaid(page)
+  await page.goto('/inicio')
+  const row = page.getByTestId('cat-Comida')
+  await expect(row.getByTestId('fixed-done')).toContainText('Ya cumpliste este gasto fijo')
+  await row.getByRole('button', { name: 'Quitar de fijos' }).click()
+  await expect(row.getByTestId('fixed-done')).toHaveCount(0)
+  await expect(row).not.toContainText('Fijo')
+  const saved = await page.evaluate(() => JSON.parse(window.localStorage.getItem('finanza-demo')!))
+  expect(saved.categories.find((c: { name: string }) => c.name === 'Comida').fixed).toBe(false)
+})
+
+test('mantener un gasto fijo cumplido oculta la pregunta ese mes', async ({ page }) => {
+  await seedFixedPaid(page)
+  await page.goto('/inicio')
+  const row = page.getByTestId('cat-Comida')
+  await row.getByRole('button', { name: 'Mantener' }).click()
+  await expect(row.getByTestId('fixed-done')).toHaveCount(0)
+  await expect(row).toContainText('Fijo')
+  await page.reload()
+  await expect(page.getByTestId('cat-Comida')).toContainText('Fijo')
+  await expect(page.getByTestId('cat-Comida').getByTestId('fixed-done')).toHaveCount(0)
+})
