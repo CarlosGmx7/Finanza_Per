@@ -82,9 +82,9 @@
 - Produces:
   - `isNative(): boolean` en `src/lib/native.ts` — `true` si `window.Capacitor?.isNativePlatform?.()` (sin importar `@capacitor/core` en el paquete web si no hace falta).
   - `authRedirectUrl(): string` — en nativo `'https://finanzapers.vercel.app/auth/callback/'` (constante `SITE_URL` exportada); en web `${window.location.origin}/auth/callback/`.
-  - Login: paso 1 correo → `signInWithOtp({ email, options: { emailRedirectTo: authRedirectUrl() } })`; paso 2 campo "Código de 6 dígitos" (`inputMode="numeric"`, `autoComplete="one-time-code"`, 6 dígitos) → `verifyOtp({ email, token, type: 'email' })` → `/inicio/`. Error del código → mensaje i18n y botón "Enviar otro código". El enlace del correo sigue funcionando en la web. Botón de Google oculto si `isNative()`.
+  - Login: paso 1 correo → `signInWithOtp({ email, options: { emailRedirectTo: authRedirectUrl() } })`; paso 2 campo "Código de 6 dígitos" (`inputMode="numeric"`, `autoComplete="one-time-code"`, 6 dígitos) → `verifyOtp({ email, token, type: 'email' })` → `/inicio/`. Error del código → mensaje i18n y botón "Enviar otro código". El enlace del correo sigue funcionando en la web. El botón de Google sigue visible en web y en nativo. En nativo llama a `startGoogleNative()` (Task 4); hasta que Task 4 exista, en nativo usa el flujo web actual.
 
-- [ ] **Step 1: Pruebas que fallan:** unit `isNative`/`authRedirectUrl` con `window.Capacitor` simulado; E2E (`NEXT_PUBLIC_SUPABASE_URL` apuntando a un host simulado con `page.route`, no modo demo): enviar correo muestra el campo de código; código incorrecto (respuesta 403 simulada) muestra el error y "Enviar otro código"; código correcto (sesión simulada) llega a `/inicio/`; con `window.Capacitor` inyectado (`addInitScript`) no hay botón de Google.
+- [ ] **Step 1: Pruebas que fallan:** unit `isNative`/`authRedirectUrl` con `window.Capacitor` simulado; E2E (`NEXT_PUBLIC_SUPABASE_URL` apuntando a un host simulado con `page.route`, no modo demo): enviar correo muestra el campo de código; código incorrecto (respuesta 403 simulada) muestra el error y "Enviar otro código"; código correcto (sesión simulada) llega a `/inicio/`.
 - [ ] **Step 2:** FAIL. **Step 3:** Implementar. README: paso para agregar `{{ .Token }}` en Supabase → Authentication → Email Templates → Magic Link (texto sugerido: "Tu código para entrar a Finanza es: {{ .Token }}").
 - [ ] **Step 4:** `pnpm test`, `pnpm e2e e2e/login.spec.ts --trace off`, `pnpm build` → PASS.
 - [ ] **Step 5:** Commit `feat: entrar con código de 6 dígitos`.
@@ -92,19 +92,28 @@
 ### Task 4: Proyecto Capacitor Android
 
 **Files:**
-- Create: `capacitor.config.ts`, `android/` (generado por `npx cap add android`), `android/app/finanza-debug.keystore`, `src/lib/native-shell.tsx`, `resources/icon.png` (1024 px, desde el ícono actual) y los íconos/splash generados en `android/app/src/main/res/`
-- Modify: `package.json` (dependencias Capacitor; scripts `cap:sync` = `pnpm build && cap sync android`), `android/app/build.gradle` (signingConfig `finanza` para debug y release con la llave fija), `src/app/layout.tsx` (montar `NativeShell`), `src/app/sw-register.tsx` (no registrar si `isNative()`), `.gitignore` (excluir `android/app/build`, `android/.gradle`, `android/app/src/main/assets/public`)
+- Create: `capacitor.config.ts`, `android/` (generado por `npx cap add android`), `android/app/finanza-debug.keystore`, `src/lib/native-shell.tsx`, `src/lib/native-auth.ts`, `tests/domain/native-auth.test.ts`, `resources/icon.png` (1024 px, desde el ícono actual) y los íconos/splash generados en `android/app/src/main/res/`
+- Modify: `package.json` (dependencias Capacitor; scripts `cap:sync` = `pnpm build && cap sync android`), `android/app/build.gradle` (signingConfig `finanza` para debug y release con la llave fija), `src/app/layout.tsx` (montar `NativeShell`), `src/app/sw-register.tsx` (no registrar si `isNative()`), `android/app/src/main/AndroidManifest.xml` (intent-filter `VIEW`/`BROWSABLE` con `android:scheme="com.finanza.app" android:host="auth"` en la actividad principal), `src/app/(auth)/login/login-form.tsx` (Google en nativo → `startGoogleNative`), `.gitignore` (excluir `android/app/build`, `android/.gradle`, `android/app/src/main/assets/public`)
 - Test: `tests/domain/native-shell.test.ts`
 
 **Interfaces:**
 - Consumes: `isNative()` (Task 3).
 - Produces:
-  - `capacitor.config.ts`: `{ appId: 'com.finanza.app', appName: 'Finanza', webDir: 'out', android: { allowMixedContent: false } }` + `SplashScreen` con fondo `#FAF8F5`.
-  - `<NativeShell/>` (solo hace algo si `isNative()`): `StatusBar` con el color del tema; botón Atrás vía `App.addListener('backButton', handleBack)`.
+  - `capacitor.config.ts`: `{ appId: 'com.finanza.app', appName: 'Finanza', webDir: 'out', android: { allowMixedContent: false } }` + `SplashScreen` con fondo `#f3f6f4`.
+  - `<NativeShell/>` (solo hace algo si `isNative()`): `StatusBar` con el color de la franja (`--band` leído con `getComputedStyle`, texto claro) y que se actualiza al cambiar de tema; botón Atrás vía `App.addListener('backButton', handleBack)`.
   - `handleBack(ctx: { closeTopSheet: () => boolean; canGoBack: boolean; pathname: string; goBack: () => void; exitApp: () => void }): void` exportada y pura: si `closeTopSheet()` cerró algo → nada más; si `pathname` es `/inicio/` → `exitApp()`; si `canGoBack` → `goBack()`; si no → `exitApp()`. Los paneles (`Sheet`) registran su cierre en una pila simple `registerSheetClose(fn): () => void` en `src/ui/components/Sheet.tsx`.
+  - `src/lib/native-auth.ts`:
+    - `GOOGLE_NATIVE_REDIRECT = 'com.finanza.app://auth/callback'`.
+    - `startGoogleNative(supabase): Promise<void>`: llama a `signInWithOAuth({ provider: 'google', options: { redirectTo: GOOGLE_NATIVE_REDIRECT, skipBrowserRedirect: true } })` y luego a `Browser.open({ url: data.url })`.
+    - `handleAuthDeepLink(url: string, supabase): Promise<'ok' | 'ignored' | 'error'>`. Es pura salvo la llamada a supabase:
+      - URL que no empieza con `GOOGLE_NATIVE_REDIRECT` → `'ignored'`.
+      - Con `code` → `exchangeCodeForSession(code)`, y `'ok'` si no hay error.
+      - Con `error` o `error_description`, o si el intercambio falla → `'error'`.
+    - `NativeShell` registra `App.addListener('appUrlOpen', e => handleAuthDeepLink(e.url, supabase))`. Con `'ok'` cierra el navegador (`Browser.close()`) y va a `/inicio/`. Con `'error'` va a `/login/?error=google` y el login muestra un mensaje i18n: "No se pudo entrar con Google. Entra con el código del correo."
+    - Dependencias: `@capacitor/browser` y `@capacitor/app`.
   - Sin internet: si la carga falla por red, el error existente de `OnboardingGuard` muestra "Sin conexión" + "Reintentar" (mensaje i18n nuevo cuando `navigator.onLine === false`).
 
-- [ ] **Step 1: Pruebas que fallan:** unit `handleBack` — panel abierto cierra panel y no sale; en `/inicio/` sale; en `/movimientos/` con historial vuelve; sin historial sale. Unit: pila de `registerSheetClose` (abrir dos, cierra el último). E2E: con `context.setOffline(true)` tras cargar y `page.reload()`... si no es viable en export servido, prueba unit del mensaje "Sin conexión" según `navigator.onLine`.
+- [ ] **Step 1: Pruebas que fallan:** unit `handleAuthDeepLink`: URL ajena → `'ignored'` sin llamar a supabase; `?code=abc` → llama a `exchangeCodeForSession('abc')` → `'ok'`; `?error=access_denied` → `'error'`; intercambio que devuelve error → `'error'`. Unit `handleBack` — panel abierto cierra panel y no sale; en `/inicio/` sale; en `/movimientos/` con historial vuelve; sin historial sale. Unit: pila de `registerSheetClose` (abrir dos, cierra el último). E2E: con `context.setOffline(true)` tras cargar y `page.reload()`... si no es viable en export servido, prueba unit del mensaje "Sin conexión" según `navigator.onLine`.
 - [ ] **Step 2:** FAIL. **Step 3:** Implementar. Instalar Capacitor 7 (compatible Node 22), `npx cap add android`, generar íconos con `@capacitor/assets` (o a mano en `mipmap-*`), crear la llave: `keytool -genkeypair -v -keystore android/app/finanza-debug.keystore -alias finanza -keyalg RSA -keysize 2048 -validity 10950 -storepass android -keypass android -dname "CN=Finanza"`.
 - [ ] **Step 4:** `pnpm lint && pnpm exec tsc --noEmit && pnpm test && pnpm build && npx cap sync android` (sin errores; no se compila Gradle aquí) y `pnpm e2e --trace off` → PASS.
 - [ ] **Step 5:** Commit `feat: proyecto Android con Capacitor`.
@@ -120,6 +129,6 @@
 - Produces: flujo que en `push` a `main` (ruta `src/**`, `android/**`, `messages/**`, `package.json`, `capacitor.config.ts`, el propio flujo) y `workflow_dispatch`: Node 22 + pnpm, `pnpm install --frozen-lockfile`, valida que `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` (definidos en `env:` del flujo con los valores públicos del proyecto, que Carlos confirma) no estén vacíos (falla si lo están), `pnpm build`, `npx cap sync android`, JDK 21 (`actions/setup-java`), `./gradlew assembleRelease`, renombra a `Finanza.apk` y publica/actualiza la Release con tag `latest` (`softprops/action-gh-release` con `prerelease: false`, reemplazando el asset). `permissions: contents: write`.
 
 - [ ] **Step 1:** Validar el YAML localmente (`npx --yes @action-validator/cli .github/workflows/android.yml` o `python -c "import yaml…"`) y que `cd android && ./gradlew tasks` no es necesario aquí (sin SDK). Revisar a mano: rutas, versión de Java, nombre del asset.
-- [ ] **Step 2:** README: descargar `Finanza.apk` desde `https://github.com/CarlosGmx7/Finanza_Per/releases/latest` en el celular → permitir instalar apps desconocidas para el navegador → instalar; actualizar instalando encima; la plantilla de correo de Supabase con `{{ .Token }}`; que la app necesita internet para los datos.
+- [ ] **Step 2:** README: descargar `Finanza.apk` desde `https://github.com/CarlosGmx7/Finanza_Per/releases/latest` en el celular → permitir instalar apps desconocidas para el navegador → instalar; actualizar instalando encima; la plantilla de correo de Supabase con `{{ .Token }}`; activar Google (cliente OAuth en Google Cloud → Supabase → Providers → Google) y agregar `com.finanza.app://auth/callback` en Redirect URLs; la primera vez en un dispositivo nuevo se entra con el código del correo y luego con Google; que la app necesita internet para los datos.
 - [ ] **Step 3:** Commit `ci: armar el .apk de Android en GitHub`.
 - [ ] **Step 4 (tras subir a `main`):** confirmar con Carlos que la Release `latest` tiene `Finanza.apk` (el asistente no puede leer los resultados de Actions); si falla, Carlos comparte el error del log.
