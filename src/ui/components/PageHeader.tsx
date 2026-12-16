@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 export function PageHeader({ title, subtitle, actions, back, children }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: ReactNode; children?: ReactNode }) {
   return (
     <>
-      <header data-testid="page-band" className="rounded-b-[28px] bg-band px-5 pt-5 pb-[72px] text-white md:mt-6 md:rounded-[28px]">
+      <header data-testid="page-band" className="rounded-b-[28px] bg-band px-5 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[72px] text-white md:mt-6 md:rounded-[28px]">
         {back ? <div className="-ml-2 mb-1">{back}</div> : null}
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">

@@ -22,10 +22,14 @@ test('crear Spotify, apartarlo, pagarlo con 18.900 baja Por asignar 2.000 extra'
   await page.getByRole('button', { name: 'Repartir ingreso' }).click()
   const dist = page.getByRole('dialog', { name: 'Repartir' })
   await expect(dist.getByLabel('Apartar para Spotify')).toHaveValue('16900')
+  const porAsignar = async () => num(await page.getByTestId('por-asignar').textContent())
+  const beforeDistribute = await porAsignar()
   await dist.getByRole('button', { name: 'Confirmar' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByTestId('fixed-Spotify')).toContainText('Por pagar')
-  const before = num(await page.getByTestId('por-asignar').textContent())
+  // El monto se actualiza después de cerrar el panel: se espera a que refleje lo apartado antes de leerlo.
+  await expect.poll(porAsignar).not.toBe(beforeDistribute)
+  const before = await porAsignar()
 
   await page.getByTestId('fixed-Spotify').click()
   const pay = page.getByRole('dialog', { name: 'Pagar Spotify' })
@@ -34,7 +38,7 @@ test('crear Spotify, apartarlo, pagarlo con 18.900 baja Por asignar 2.000 extra'
   await pay.getByRole('button', { name: 'Confirmar pago' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByTestId('fixed-Spotify')).toHaveCount(0)
-  expect(num(await page.getByTestId('por-asignar').textContent())).toBe(before - 2000)
+  await expect.poll(porAsignar).toBe(before - 2000)
 })
 
 test('desactivar pide confirmación y se puede reactivar', async ({ page }) => {

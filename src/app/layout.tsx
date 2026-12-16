@@ -20,7 +20,9 @@ export const metadata: Metadata = {
   icons: { icon: '/icons/icon-192.png', apple: '/icons/apple-touch-icon.png' },
 }
 
+// `viewport-fit=cover`: activa `env(safe-area-inset-*)` donde hay barras del sistema encima (en escritorio vale 0).
 export const viewport: Viewport = {
+  viewportFit: 'cover',
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#F3F6F4' },
     { media: '(prefers-color-scheme: dark)', color: '#000000' },
