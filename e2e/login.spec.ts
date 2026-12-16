@@ -33,12 +33,12 @@ test('enviar el correo muestra "Revisa tu correo" y el botón de reenvío deshab
   await expect(resend).toContainText(/\d+\s?s/)
 })
 
-test('en web el redirect_to es /auth/callback/ con barra final', async ({ page }) => {
+test('en web el redirect_to es /auth/callback sin barra final', async ({ page }) => {
   const bodies = await mockOtp(page)
   await sendLink(page)
   await expect(page.getByRole('status')).toBeVisible()
   expect(bodies).toHaveLength(1)
-  expect(bodies[0]._redirect_to).toBe('http://localhost:3101/auth/callback/')
+  expect(bodies[0]._redirect_to).toBe('http://localhost:3101/auth/callback')
 })
 
 test('en la app nativa el redirect_to es el enlace profundo', async ({ page }) => {

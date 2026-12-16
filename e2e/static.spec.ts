@@ -30,3 +30,9 @@ test('una ruta sin barra final también abre la pantalla', async ({ page }) => {
   await page.goto('/resumen')
   await expect(page.getByTestId('page-band').getByRole('heading', { level: 1 })).toBeVisible()
 })
+
+test('/auth/callback?code=x redirige a /auth/callback/?code=x conservando la consulta', async ({ request }) => {
+  const res = await request.get('/auth/callback?code=x', { maxRedirects: 0 })
+  expect(res.status()).toBe(308)
+  expect(res.headers().location).toBe('/auth/callback/?code=x')
+})

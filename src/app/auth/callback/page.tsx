@@ -6,7 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import { isClosedSignupError } from '@/lib/supabase/errors'
 
-type Outcome = { to: '/inicio/' } | { to: '/login/'; message: string | null }
+type Outcome = { to: '/inicio/' } | { to: '/login/'; message: string | null; exchange?: boolean }
 
 /**
  * Cambia el `code` del enlace mágico o de Google por la sesión, en el navegador.
@@ -22,9 +22,9 @@ async function finishSignIn(supabase: SupabaseClient, search: string): Promise<O
   const { error: initError } = await supabase.auth.initialize()
   const { data } = await supabase.auth.getSession()
   if (data.session) return { to: '/inicio/' }
-  if (initError) return { to: '/login/', message: initError.message }
+  if (initError) return { to: '/login/', message: initError.message, exchange: true }
   const { error } = await supabase.auth.exchangeCodeForSession(code)
-  return error ? { to: '/login/', message: error.message } : { to: '/inicio/' }
+  return error ? { to: '/login/', message: error.message, exchange: true } : { to: '/inicio/' }
 }
 
 // Un solo intento por URL (en desarrollo React monta dos veces y el código solo sirve una vez).
@@ -49,7 +49,11 @@ export default function AuthCallbackPage() {
       .then((outcome) => {
         if (cancelled) return
         if (outcome.to === '/inicio/') router.replace('/inicio/')
-        else router.replace(`/login/?error=${isClosedSignupError(outcome.message) ? 'closed' : 'link'}`)
+        else {
+          // `link` solo si falló el intercambio del código; errores del proveedor (p. ej. Google cancelado) son `generic`.
+          const reason = isClosedSignupError(outcome.message) ? 'closed' : outcome.exchange ? 'link' : 'generic'
+          router.replace(`/login/?error=${reason}`)
+        }
       })
     return () => {
       cancelled = true

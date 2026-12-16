@@ -10,7 +10,10 @@ export function isNative(): boolean {
   return cap?.isNativePlatform?.() === true
 }
 
-/** A dónde manda Supabase al usuario tras abrir el enlace: la app en nativo, /auth/callback/ en web. */
+/**
+ * A dónde manda Supabase al usuario tras abrir el enlace: la app en nativo, /auth/callback en web.
+ * Sin barra final: Supabase compara la URL tal cual con su lista permitida; el host redirige a `/auth/callback/` y conserva `?code`.
+ */
 export function authRedirectUrl(): string {
-  return isNative() ? NATIVE_AUTH_REDIRECT : `${window.location.origin}/auth/callback/`
+  return isNative() ? NATIVE_AUTH_REDIRECT : `${window.location.origin}/auth/callback`
 }

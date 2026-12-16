@@ -30,9 +30,13 @@ describe('isNative', () => {
 
 describe('authRedirectUrl', () => {
   it('exporta el enlace profundo', () => expect(NATIVE_AUTH_REDIRECT).toBe('com.finanza.app://auth/callback'))
-  it('en web usa el origen con barra final', () => {
+  it('en web usa el origen sin barra final (coincide con la lista permitida de Supabase)', () => {
     stubWindow()
-    expect(authRedirectUrl()).toBe('https://finanzapers.vercel.app/auth/callback/')
+    expect(authRedirectUrl()).toBe('https://finanzapers.vercel.app/auth/callback')
+  })
+  it('en web nunca termina en barra', () => {
+    stubWindow()
+    expect(authRedirectUrl().endsWith('/')).toBe(false)
   })
   it('en nativo usa el enlace profundo', () => {
     stubWindow({ isNativePlatform: () => true })
