@@ -9,8 +9,6 @@ const B = randomUUID()
 
 beforeAll(async () => {
   await db.connect()
-  await db.query('grant select on allowed_emails to authenticated') // Supabase default grants
-  await db.query("insert into allowed_emails(email) values ('a@x.com'), ('b@x.com')")
   await db.query('insert into auth.users(id, email) values ($1, $2), ($3, $4)', [A, 'A@x.com', B, 'b@x.com'])
 })
 afterAll(async () => { await db.end() })
@@ -39,13 +37,19 @@ async function fails(sql: string, params: unknown[] = []): Promise<string> {
   throw new Error('expected failure: ' + sql)
 }
 
-describe('registro por invitación', () => {
-  test('correo no invitado no puede registrarse', async () => {
-    await expect(db.query("insert into auth.users(id, email) values ($1, 'intruso@x.com')", [randomUUID()]))
-      .rejects.toThrow(/registro_cerrado/)
+describe('registro abierto', () => {
+  test('cualquier correo puede registrarse y la lista de invitados ya no existe', async () => {
+    const id = randomUUID()
+    await db.query("insert into auth.users(id, email) values ($1, 'nuevo@x.com')", [id])
+    try {
+      expect((await db.query('select 1 from profiles where user_id = $1', [id])).rows).toHaveLength(1)
+      expect((await db.query("select to_regclass('public.allowed_emails') as t")).rows[0].t).toBeNull()
+    } finally {
+      await db.query('delete from auth.users where id = $1', [id])
+    }
   })
 
-  test('invitado crea cuenta y recibe perfil por defecto', async () => {
+  test('el nuevo usuario crea cuenta y recibe perfil por defecto', async () => {
     const { rows } = await db.query('select * from profiles where user_id = $1', [A])
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({
@@ -78,7 +82,6 @@ describe('aislamiento entre usuarios', () => {
         const msg = await fails("insert into categories(user_id, name, icon, color) values ($1, 'Hack','x','#fff')", [A])
         expect(msg).toMatch(/row-level security/)
         expect((await db.query('select * from profiles')).rows.map(r => r.user_id)).toEqual([B])
-        expect((await db.query('select * from allowed_emails')).rows).toHaveLength(0)
       })
       await asUser(A, async () => {
         expect((await db.query('select * from categories')).rows).toHaveLength(1)

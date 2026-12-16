@@ -16,7 +16,7 @@
     "resendIn": "Enviar otro enlace ({seconds} s)",
     "or": "o",
     "google": "Continuar con Google",
-    "closed": "Esta app aún es solo por invitación.",
+    "closed": "No pudimos crear tu cuenta. Inténtalo de nuevo en unos minutos.",
     "genericError": "No pudimos iniciar sesión. Inténtalo de nuevo.",
     "rateLimit": "Ya enviamos varios correos; espera unos minutos e inténtalo de nuevo.",
     "linkExpired": "El enlace venció o ya se usó. Pide otro."

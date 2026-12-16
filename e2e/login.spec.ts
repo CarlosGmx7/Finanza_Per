@@ -68,8 +68,8 @@ test('/login/?error=link muestra el mensaje de enlace vencido', async ({ page })
   await expect(page.locator('p[role="alert"]')).toContainText('El enlace venció o ya se usó. Pide otro.')
 })
 
-test('/login/?error=closed sigue mostrando el aviso de invitación', async ({ page }) => {
+test('/login/?error=closed muestra que no se pudo crear la cuenta', async ({ page }) => {
   await mockOtp(page)
   await page.goto('/login/?error=closed')
-  await expect(page.locator('p[role="alert"]')).toContainText('Esta app aún es solo por invitación.')
+  await expect(page.locator('p[role="alert"]')).toContainText('No pudimos crear tu cuenta.')
 })

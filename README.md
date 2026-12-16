@@ -2,7 +2,7 @@
 
 App de finanzas personales en español: reparte tus ingresos entre categorías, pagos fijos y colchón, registra gastos en segundos y sigue tus deudas. Funciona como app instalable en el celular (PWA).
 
-Está hecha con Next.js, Supabase (base de datos y acceso) y se publica en Vercel. El registro es **cerrado**: solo los correos que tú autorices pueden crear cuenta.
+Está hecha con Next.js, Supabase (base de datos y acceso) y se publica en Vercel. El registro es **abierto**: cualquier persona puede crear su cuenta con su correo o con Google, y cada una ve solo sus propios datos.
 
 ## Probarla ya, sin configurar nada (modo demo)
 
@@ -60,20 +60,9 @@ npx supabase db push
 
 (El `project-ref` es el texto que aparece en la URL de tu proyecto en Supabase.)
 
-### 3. Autorizar tu correo (registro cerrado)
+### 3. Registro abierto
 
-La migración crea la tabla `allowed_emails` y un disparador que rechaza cualquier registro cuyo correo no esté en ella. Por eso, **antes de iniciar sesión por primera vez**, agrega tu correo:
-
-1. En Supabase abre **SQL Editor > New query**.
-2. Ejecuta (cambia el correo, siempre en minúsculas):
-
-   ```sql
-   insert into public.allowed_emails (email) values ('tu-correo@gmail.com');
-   ```
-
-3. Para dar acceso a otra persona, repite el `insert` con su correo.
-
-Si alguien no autorizado intenta entrar, verá un aviso de que el registro está cerrado.
+Cualquier correo puede crear cuenta (con el enlace del correo o con Google). Cada persona ve solo sus datos: la base de datos lo garantiza con reglas por usuario (RLS). Ten en cuenta que el plan gratis de Supabase limita cuántos correos de acceso se envían por hora.
 
 ### 4. Activar el acceso con Google
 
@@ -81,8 +70,9 @@ Si alguien no autorizado intenta entrar, verá un aviso de que el registro está
 2. En Supabase abre **Authentication > Sign In / Providers > Google**, actívalo y copia ahí el **Callback URL** que muestra (tiene la forma `https://TU-PROYECTO.supabase.co/auth/v1/callback`).
 3. Pega ese Callback URL en Google Cloud, en **URIs de redireccionamiento autorizados**, y crea el ID de cliente.
 4. Copia el **Client ID** y el **Client Secret** de Google y pégalos en Supabase (Google provider). Guarda.
+5. En Google Cloud, en **Google Auth Platform > Público**, toca **Publicar app** (queda "En producción"). Si la dejas en modo de prueba, solo podrán usar Google los correos de la lista de usuarios de prueba.
 
-La app también permite entrar con un enlace enviado a tu correo; no requiere configuración extra, pero el correo también debe estar en `allowed_emails`.
+La app también permite entrar con un enlace enviado a tu correo; no requiere configuración extra.
 
 ### 5. Variables de entorno
 
