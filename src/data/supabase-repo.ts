@@ -22,8 +22,8 @@ const profileTo = (p: Partial<Profile>): Row => {
   }
   return Object.fromEntries(Object.entries(m).filter(([, v]) => v !== undefined))
 }
-const categoryFrom = (r: Row): Category => ({ id: r.id, name: r.name, icon: r.icon, color: r.color, sortOrder: r.sort_order, archived: r.archived })
-const categoryTo = (c: Partial<Category>): Row => ({ id: c.id, name: c.name, icon: c.icon, color: c.color, sort_order: c.sortOrder, archived: c.archived })
+const categoryFrom = (r: Row): Category => ({ id: r.id, name: r.name, icon: r.icon, color: r.color, sortOrder: r.sort_order, archived: r.archived, fixed: r.fixed ?? false })
+const categoryTo = (c: Partial<Category>): Row => ({ id: c.id, name: c.name, icon: c.icon, color: c.color, sort_order: c.sortOrder, archived: c.archived, fixed: c.fixed })
 const antTypeFrom = (r: Row): AntType => ({ id: r.id, name: r.name, icon: r.icon, color: r.color, sortOrder: r.sort_order, archived: r.archived })
 const antTypeTo = (a: Partial<AntType>): Row => ({ id: a.id, name: a.name, icon: a.icon, color: a.color, sort_order: a.sortOrder, archived: a.archived })
 const incomeTypeFrom = (r: Row): IncomeType => ({ id: r.id, name: r.name, isExtra: r.is_extra })

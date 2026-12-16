@@ -58,6 +58,12 @@ describe('registro abierto', () => {
     })
     expect(Number(rows[0].debt_suggest_pct)).toBeCloseTo(0.3)
   })
+
+  test('una categoría nueva no es gasto fijo por defecto', async () => {
+    const { rows } = await db.query("insert into categories(user_id, name, icon, color) values ($1, 'Arriendo', 'x', '#fff') returning fixed", [A])
+    expect(rows[0].fixed).toBe(false)
+    await db.query("delete from categories where user_id = $1 and name = 'Arriendo'", [A])
+  })
 })
 
 describe('aislamiento entre usuarios', () => {

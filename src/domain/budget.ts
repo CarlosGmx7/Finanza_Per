@@ -25,6 +25,10 @@ export interface BudgetSnapshot {
   enTopes: Money
   /** Total gastado en el periodo visto. */
   gastadoPeriodo: Money
+  /** Lo que aún falta pagar este mes en categorías fijas (tope − gastado) y pagos fijos sin apartar ni pagar. */
+  comprometido: Money
+  /** Disponible para gastar después de descontar lo comprometido de este mes. */
+  trasFijos: Money
   disponible: Money
   libreRatio: number
   categories: CategoryLine[]
@@ -72,6 +76,24 @@ export function computeBudget(input: BudgetInput): BudgetSnapshot {
       apartadoFijos += r
     }
   }
+  // Comprometido del mes actual: lo que falta de los topes de categorías fijas y de los pagos fijos sin apartar.
+  const capNow = new Map<string, number>()
+  const spentNow = new Map<string, number>()
+  for (const a of allocations) {
+    if (a.bucket === 'categoria' && a.bucketId && a.periodStart === P.start) add(capNow, a.bucketId, a.amount)
+  }
+  for (const t of transactions) {
+    if (t.kind === 'gasto' && inPeriod(t.date, P)) add(spentNow, t.categoryId, t.amount)
+  }
+  let comprometido = 0
+  for (const c of categories) {
+    if (c.fixed && !c.archived) comprometido += Math.max((capNow.get(c.id) ?? 0) - (spentNow.get(c.id) ?? 0), 0)
+  }
+  for (const f of fixedPayments) {
+    const k = pairKey(f.id, P.start)
+    if (f.active && !paidByPair.has(k)) comprometido += Math.max(f.amount - (reservedByPair.get(k) ?? 0), 0)
+  }
+  const trasFijos = porAsignar - comprometido
   const colchon = allocations.filter((a) => a.bucket === 'colchon').reduce((s, a) => s + a.amount, 0)
 
   // Categorías en el periodo visto.
@@ -117,5 +139,5 @@ export function computeBudget(input: BudgetInput): BudgetSnapshot {
   // Parte de tus topes que aún no has gastado.
   const libreRatio = totalAssigned > 0 ? Math.min(1, Math.max(0, disponible / totalAssigned)) : 0
 
-  return { period: V, porAsignar, enTopes, gastadoPeriodo, disponible, libreRatio, categories: categoryLines, fixed, apartadoFijos, colchon }
+  return { period: V, porAsignar, enTopes, gastadoPeriodo, comprometido, trasFijos, disponible, libreRatio, categories: categoryLines, fixed, apartadoFijos, colchon }
 }

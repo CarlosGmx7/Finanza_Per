@@ -229,3 +229,22 @@ test('el panel atrapa el foco con Tab y bloquea el scroll del fondo', async ({ p
   await page.keyboard.press('Escape')
   await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden')
 })
+
+test('marcar una categoría como gasto fijo muestra el saldo después de fijos', async ({ page }) => {
+  await seedDemo(page)
+  await page.goto('/inicio')
+  // Solo Spotify (20.000) pendiente: 650.000 - 20.000
+  await expect(page.getByTestId('tras-fijos')).toHaveText(/\$\s?630\.000/)
+  await page.getByRole('button', { name: 'Editar tope de Comida' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Tope de Comida' })
+  await dialog.getByRole('switch', { name: /Es un gasto fijo/ }).click()
+  await dialog.getByRole('button', { name: 'Guardar tope' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  // Comida: tope 200.000, gastado 50.000 → faltan 150.000. Lo disponible no cambia.
+  await expect(page.getByTestId('por-asignar')).toHaveText(/\$\s?650\.000/)
+  await expect(page.getByTestId('tras-fijos')).toHaveText(/\$\s?480\.000/)
+  await expect(page.getByTestId('cat-Comida')).toContainText('Fijo')
+  // Se guarda en la categoría
+  const saved = await page.evaluate(() => JSON.parse(window.localStorage.getItem('finanza-demo')!))
+  expect(saved.categories.find((c: { name: string }) => c.name === 'Comida').fixed).toBe(true)
+})

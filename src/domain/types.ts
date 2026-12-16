@@ -3,7 +3,8 @@ export type ISODate = string
 export type Money = number
 export interface Period { start: ISODate; end: ISODate } // end exclusivo
 export type CurrencyCode = 'COP' | 'USD' | 'MXN' | 'EUR' | 'ARS' | 'CLP' | 'PEN'
-export interface Category { id: Id; name: string; icon: string; color: string; sortOrder: number; archived: boolean }
+// fixed: el tope de esta categoría es un gasto fijo del mes (se resta en "después de fijos"); opcional en datos viejos.
+export interface Category { id: Id; name: string; icon: string; color: string; sortOrder: number; archived: boolean; fixed?: boolean }
 export interface AntType { id: Id; name: string; icon: string; color: string; sortOrder: number; archived: boolean }
 export interface IncomeType { id: Id; name: string; isExtra: boolean }
 export interface FixedPayment { id: Id; name: string; amount: Money; dayOfMonth: number; categoryId: Id; debtId: Id | null; active: boolean }

@@ -189,4 +189,45 @@ describe('computeBudget', () => {
       expect(b.enTopes).toBe(0)
     })
   })
+
+  describe('gastos fijos del mes', () => {
+    const arriendo: Category = { id: 'arriendo', name: 'Arriendo', icon: 'x', color: '#000', sortOrder: 4, archived: false, fixed: true }
+    const run = (tx: Transaction[], al: Allocation[], fixedPayments: FixedPayment[] = []) =>
+      computeBudget({ transactions: [ingreso(955000), ...tx], allocations: al, categories: [comida, arriendo], fixedPayments, today: '2026-12-10', monthStartDay: 1 })
+
+    it('el tope de una categoría fija se resta en "después de fijos", no en lo disponible', () => {
+      const b = run([], [alloc('categoria', 'arriendo', 600000), alloc('categoria', 'comida', 200000)])
+      expect(b.porAsignar).toBe(955000)
+      expect(b.comprometido).toBe(600000)
+      expect(b.trasFijos).toBe(355000)
+    })
+
+    it('al pagar parte del fijo, lo disponible baja y lo comprometido también: "después de fijos" no cambia', () => {
+      const b = run([gasto(250000, '2026-12-05', 'arriendo')], [alloc('categoria', 'arriendo', 600000)])
+      expect(b.porAsignar).toBe(705000)
+      expect(b.comprometido).toBe(350000)
+      expect(b.trasFijos).toBe(355000)
+    })
+
+    it('si ya se pagó todo (o más), no queda nada comprometido', () => {
+      const b = run([gasto(650000, '2026-12-05', 'arriendo')], [alloc('categoria', 'arriendo', 600000)])
+      expect(b.comprometido).toBe(0)
+      expect(b.trasFijos).toBe(b.porAsignar)
+    })
+
+    it('los pagos fijos sin apartar ni pagar del mes también cuentan', () => {
+      const b = run([], [], [spotify])
+      expect(b.comprometido).toBe(16900)
+      expect(b.trasFijos).toBe(955000 - 16900)
+      // apartado: ya salió de lo disponible, no se resta dos veces
+      const r = run([], [alloc('fijo', 'spotify', 16900)], [spotify])
+      expect(r.porAsignar).toBe(955000 - 16900)
+      expect(r.comprometido).toBe(0)
+      expect(r.trasFijos).toBe(955000 - 16900)
+    })
+
+    it('una categoría no fija no cuenta', () => {
+      expect(run([], [alloc('categoria', 'comida', 200000)]).comprometido).toBe(0)
+    })
+  })
 })

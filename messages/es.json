@@ -76,7 +76,9 @@
     "emptyBodyNoFunds": "Cuando registres un ingreso podrás repartirlo entre tus categorías.",
     "move": "Tope",
     "editCap": "Editar tope de {name}",
-    "spentMonth": "Gastado este mes"
+    "spentMonth": "Gastado este mes",
+    "afterFixed": "Después de gastos fijos:",
+    "fixedBadge": "Fijo"
   },
   "nav": {
     "label": "Navegación principal",
@@ -439,6 +441,9 @@
     "saving": "Guardando...",
     "error": "No pudimos guardar el tope. Inténtalo de nuevo.",
     "leftAfter": "Te quedarían <amount></amount> por gastar en este tope.",
-    "overAfter": "Ya te pasarías por <amount></amount>."
+    "overAfter": "Ya te pasarías por <amount></amount>.",
+    "fixed": "Es un gasto fijo",
+    "fixedHelp": "Lo tienes que pagar este mes: Inicio te muestra cuánto te queda después de pagarlo.",
+    "fixedNoAmount": "Pon arriba cuánto tienes que pagar este mes."
   }
 }

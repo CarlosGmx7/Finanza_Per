@@ -71,6 +71,12 @@ export default function InicioPage() {
             <p className="text-4xl font-semibold">
               <MoneyText amount={budget.porAsignar} negativeRed data-testid="por-asignar" />
             </p>
+            {budget.comprometido > 0 && (
+              <p className="text-sm text-muted">
+                {t('afterFixed')}{' '}
+                <MoneyText amount={budget.trasFijos} negativeRed className="font-semibold text-text" data-testid="tras-fijos" />
+              </p>
+            )}
           </div>
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-accent/10 p-3">
@@ -105,7 +111,10 @@ export default function InicioPage() {
                     <CategoryChip icon={c.icon} color={c.color} darkColor={dark} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-sm font-medium">{c.name}</span>
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span className="truncate text-sm font-medium">{c.name}</span>
+                          {c.fixed && <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-xs font-medium text-accent-text">{t('fixedBadge')}</span>}
+                        </span>
                         {offset === 0 && (
                           <button type="button" aria-label={t('editCap', { name: c.name })} onClick={() => setEditingCap(c.id)} className="-my-1 flex min-h-11 shrink-0 items-center rounded-lg px-2 text-sm font-medium text-accent-text">
                             {t('move')}
