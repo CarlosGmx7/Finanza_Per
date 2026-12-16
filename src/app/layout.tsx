@@ -1,22 +1,22 @@
 import type { Metadata, Viewport } from 'next'
 import { Inter } from 'next/font/google'
-import { NextIntlClientProvider } from 'next-intl'
-import { getMessages, getTranslations } from 'next-intl/server'
 import { ThemeProvider } from '@/ui/theme/ThemeProvider'
 import { FinanceQueryProvider } from '@/data/query-provider'
+import messages from '../../messages/es.json'
+import { IntlProvider } from './intl-provider'
 import { SwRegister } from './sw-register'
 import './globals.css'
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('app')
-  return {
-    title: t('name'),
-    applicationName: t('name'),
-    appleWebApp: { capable: true, title: t('name'), statusBarStyle: 'default' },
-    icons: { icon: '/icons/icon-192.png', apple: '/icons/apple-touch-icon.png' },
-  }
+const name = messages.app.name
+
+// Metadatos estáticos: la app se exporta a `out/` y no hay servidor en tiempo de petición.
+export const metadata: Metadata = {
+  title: name,
+  applicationName: name,
+  appleWebApp: { capable: true, title: name, statusBarStyle: 'default' },
+  icons: { icon: '/icons/icon-192.png', apple: '/icons/apple-touch-icon.png' },
 }
 
 export const viewport: Viewport = {
@@ -26,17 +26,16 @@ export const viewport: Viewport = {
   ],
 }
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const messages = await getMessages()
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es" className={inter.variable} suppressHydrationWarning>
       <body>
-        <NextIntlClientProvider locale="es" messages={messages}>
+        <IntlProvider>
           <ThemeProvider>
             <FinanceQueryProvider>{children}</FinanceQueryProvider>
           </ThemeProvider>
           <SwRegister />
-        </NextIntlClientProvider>
+        </IntlProvider>
       </body>
     </html>
   )

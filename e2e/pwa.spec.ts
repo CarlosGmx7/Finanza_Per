@@ -9,7 +9,7 @@ test('el manifiesto es accesible y describe una app instalable', async ({ reques
     display: 'standalone',
     theme_color: '#10B981',
     background_color: '#FAF8F5',
-    start_url: '/inicio',
+    start_url: '/inicio/',
   })
   for (const icon of m.icons as { src: string }[]) {
     expect((await request.get(icon.src)).status()).toBe(200)

@@ -9,11 +9,20 @@ import type { CurrencyCode } from '@/domain/types'
 import { getRepo } from '@/data/repo'
 import { useFinanceData } from '@/data/use-finance'
 import { Keypad } from '@/ui/components/Keypad'
+import { SessionGuard } from '@/ui/session-guard'
 
 const TOTAL = 3
 const DAYS = Array.from({ length: 28 }, (_, i) => i + 1)
 
 export default function OnboardingPage() {
+  return (
+    <SessionGuard>
+      <Onboarding />
+    </SessionGuard>
+  )
+}
+
+function Onboarding() {
   const t = useTranslations('onboarding')
   const router = useRouter()
   const qc = useQueryClient()
@@ -32,7 +41,7 @@ export default function OnboardingPage() {
 
   // Quien ya terminó la bienvenida no la repite.
   useEffect(() => {
-    if (data?.profile.onboarded && !saving) router.replace('/inicio')
+    if (data?.profile.onboarded && !saving) router.replace('/inicio/')
   }, [data, saving, router])
 
   function changeCurrency(c: CurrencyCode) {
@@ -52,7 +61,7 @@ export default function OnboardingPage() {
       // Último: solo se marca como terminada cuando todo lo anterior quedó guardado.
       await repo.saveProfile({ displayName: name.trim(), currency, locale, monthStartDay, onboarded: true })
       await qc.invalidateQueries({ queryKey: ['finance'] })
-      router.replace('/inicio')
+      router.replace('/inicio/')
     } catch {
       setSaving(false)
       setFailed(true)

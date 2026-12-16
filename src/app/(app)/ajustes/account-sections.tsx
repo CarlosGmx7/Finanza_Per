@@ -67,7 +67,7 @@ function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
     try {
       await getRepo().deleteAccount()
       qc.clear()
-      router.replace(createClient() ? '/login' : '/onboarding')
+      router.replace(createClient() ? '/login/' : '/onboarding/')
     } catch {
       setFailed(true)
     } finally {
@@ -106,7 +106,7 @@ export function AccountSection() {
   const signOut = async () => {
     await createClient()?.auth.signOut()
     qc.clear()
-    router.replace('/login')
+    router.replace('/login/')
   }
 
   const exportData = async () => {

@@ -14,7 +14,8 @@ const ITEMS: { href: string; key: 'home' | 'movements' | 'ants' | 'debts' | 'sum
 
 export function AppNav({ onAdd }: { onAdd: () => void }) {
   const t = useTranslations('nav')
-  const pathname = usePathname()
+  // Con `trailingSlash` la ruta llega como `/inicio/`: se compara sin la barra final.
+  const pathname = usePathname().replace(/(.)\/$/, '$1')
   const active = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
   const linkClass = (href: string) =>
     `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium ${active(href) ? 'bg-accent/12 text-accent-text' : 'text-muted'}`

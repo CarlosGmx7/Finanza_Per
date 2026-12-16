@@ -1,14 +1,16 @@
 import type { MetadataRoute } from 'next'
-import { getTranslations } from 'next-intl/server'
+import messages from '../../messages/es.json'
 
-export default async function manifest(): Promise<MetadataRoute.Manifest> {
-  const t = await getTranslations('app')
+// Se genera una sola vez al exportar (`out/manifest.webmanifest`).
+export const dynamic = 'force-static'
+
+export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: t('name'),
-    short_name: t('name'),
-    description: t('tagline'),
+    name: messages.app.name,
+    short_name: messages.app.name,
+    description: messages.app.tagline,
     lang: 'es',
-    start_url: '/inicio',
+    start_url: '/inicio/',
     scope: '/',
     display: 'standalone',
     theme_color: '#10B981',

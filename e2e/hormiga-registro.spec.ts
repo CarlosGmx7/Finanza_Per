@@ -101,7 +101,7 @@ test('sin tipos: sugerencia de crear tipos y el flujo sigue usable', async ({ pa
   const dialog = await openQuickAdd(page)
   await dialog.getByRole('switch', { name: 'Gasto hormiga' }).click()
   await expect(dialog.getByText('Aún no tienes tipos de hormiga.')).toBeVisible()
-  await expect(dialog.getByRole('link', { name: 'Administrar tipos' })).toHaveAttribute('href', '/ajustes/hormiga')
+  await expect(dialog.getByRole('link', { name: 'Administrar tipos' })).toHaveAttribute('href', '/ajustes/hormiga/')
   await dialog.getByRole('button', { name: 'Crear tipos sugeridos' }).click()
   await expect(dialog.getByRole('radio', { name: 'Café' })).toBeVisible()
   expect((await stored(page)).antTypes.length).toBe(5)

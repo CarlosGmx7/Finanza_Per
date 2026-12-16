@@ -1,7 +1,7 @@
 'use client'
 import { useRef, useState } from 'react'
 import Link from 'next/link'
-import { useParams, useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft } from 'lucide-react'
 import { debtBalance, remainingInstallments, simulateExtraPayment } from '@/domain/debts'
@@ -150,9 +150,9 @@ function AdjustSheet({ debt, balance, onClose }: { debt: Debt; balance: Money; o
   )
 }
 
-export default function DebtDetailPage() {
+export function DebtDetailPage() {
   const t = useTranslations('debts')
-  const { id } = useParams<{ id: string }>()
+  const id = useSearchParams().get('id')
   const router = useRouter()
   const { data } = useFinanceData()
   const money = useMoney()
@@ -165,7 +165,7 @@ export default function DebtDetailPage() {
 
   const debt = data.debts.find((d) => d.id === id)
   const back = (
-    <Link href="/deudas" className="flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm text-white">
+    <Link href="/deudas/" className="flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm text-white">
       <ArrowLeft size={16} aria-hidden="true" />
       {t('back')}
     </Link>
@@ -185,7 +185,7 @@ export default function DebtDetailPage() {
     busy.current = true
     try {
       await remove.mutateAsync(debt.id)
-      router.push('/deudas')
+      router.push('/deudas/')
     } catch {
       // el error se muestra con remove.isError
     } finally {

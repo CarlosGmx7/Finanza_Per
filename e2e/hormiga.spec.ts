@@ -136,7 +136,7 @@ test('registrar un gasto hormiga desde la pestaña actualiza total, cantidad y b
 test('sin tipos: ofrece administrar tipos propios', async ({ page }) => {
   await seedDemo(page)
   await page.goto('/hormiga')
-  await expect(page.getByRole('link', { name: 'Administrar tipos' }).first()).toHaveAttribute('href', '/ajustes/hormiga')
+  await expect(page.getByRole('link', { name: 'Administrar tipos' }).first()).toHaveAttribute('href', '/ajustes/hormiga/')
 })
 
 test('todos los tipos archivados: el registro solo ofrece administrar', async ({ page }) => {

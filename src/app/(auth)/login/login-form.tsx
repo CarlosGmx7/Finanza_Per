@@ -7,17 +7,39 @@ import { isClosedSignupError } from '@/lib/supabase/errors'
 
 type Problem = 'closed' | 'generic' | null
 
-export function LoginForm({ initialError }: { initialError: Problem }) {
+/** `?error=closed|…` que deja /auth/callback/ al fallar (se lee en el navegador: la página es estática). */
+function errorFromUrl(): Problem {
+  const error = new URLSearchParams(window.location.search).get('error')
+  return error === 'closed' ? 'closed' : error ? 'generic' : null
+}
+
+export function LoginForm() {
   const t = useTranslations('login')
   const router = useRouter()
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(false)
-  const [problem, setProblem] = useState<Problem>(initialError)
+  const [problem, setProblem] = useState<Problem>(null)
 
-  // Sin Supabase (modo demo) no hay inicio de sesión: se entra directo.
   useEffect(() => {
-    if (!createClient()) router.replace('/inicio')
+    const supabase = createClient()
+    // Sin Supabase (modo demo) no hay inicio de sesión: se entra directo.
+    if (!supabase) {
+      router.replace('/inicio/')
+      return
+    }
+    setProblem(errorFromUrl())
+    // Quien ya tiene sesión no necesita volver a entrar.
+    let cancelled = false
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!cancelled && data.session) router.replace('/inicio/')
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
   }, [router])
 
   const redirectTo = () => `${window.location.origin}/auth/callback`

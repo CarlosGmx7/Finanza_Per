@@ -39,7 +39,7 @@ export default function DeudasPage() {
             const remaining = remainingInstallments(balance, debt.monthlyRate, debt.installment)
             return (
               <li key={debt.id}>
-                <Link href={`/deudas/${debt.id}`} data-testid={`debt-${debt.name}`} className="block rounded-2xl">
+                <Link href={`/deudas/detalle/?id=${encodeURIComponent(debt.id)}`} data-testid={`debt-${debt.name}`} className="block rounded-2xl">
                   <Card className="flex flex-col gap-3">
                     <div className="flex items-start justify-between gap-3">
                       <span className="min-w-0">

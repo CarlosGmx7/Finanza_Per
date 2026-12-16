@@ -20,7 +20,7 @@ export function OnboardingGuard({ children }: { children: ReactNode }) {
   const checkingSession = needsSessionCheck && checkedError !== error
 
   useEffect(() => {
-    if (pending) router.replace('/onboarding')
+    if (pending) router.replace('/onboarding/')
   }, [pending, router])
 
   // Un error de carga sin sesión (expirada o cerrada en otra pestaña) se resuelve iniciando sesión otra vez.
@@ -34,7 +34,7 @@ export function OnboardingGuard({ children }: { children: ReactNode }) {
       .then(({ data: s }) => {
         if (cancelled) return
         if (s.session) setCheckedError(error)
-        else router.replace('/login')
+        else router.replace('/login/')
       })
       .catch(() => {
         if (!cancelled) setCheckedError(error)
