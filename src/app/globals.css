@@ -82,6 +82,8 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-inter), system-ui, sans-serif;
+  /* En la app Android, espacio para el teclado cuando no achica la vista (lo pone NativeShell; en web es 0). */
+  padding-bottom: var(--kb-inset, 0px);
 }
 
 .num,

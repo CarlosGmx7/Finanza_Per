@@ -9,6 +9,8 @@ const config: CapacitorConfig = {
   android: { allowMixedContent: false, adjustMarginsForEdgeToEdge: 'auto' },
   plugins: {
     SplashScreen: { backgroundColor: '#f3f6f4', launchShowDuration: 500, launchAutoHide: true, showSpinner: false },
+    // Pantalla completa (edge-to-edge): pide a Android que achique la vista web cuando sale el teclado.
+    Keyboard: { resizeOnFullScreen: true },
   },
 }
 

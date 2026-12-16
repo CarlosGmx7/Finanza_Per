@@ -1,5 +1,6 @@
 'use client'
 import { useEffect } from 'react'
+import { keyboardInset } from './keyboard-inset'
 import { useRouter } from 'next/navigation'
 import type { PluginListenerHandle } from '@capacitor/core'
 import { closeTopSheet } from '@/ui/components/Sheet'
@@ -73,10 +74,11 @@ export function NativeShell() {
 
     void (async () => {
       // Carga diferida: en web (Vercel) no se descarga nada de Capacitor.
-      const [{ App }, { Browser }, { StatusBar, Style }, { handleAuthDeepLink }, { createClient }] = await Promise.all([
+      const [{ App }, { Browser }, { StatusBar, Style }, { Keyboard }, { handleAuthDeepLink }, { createClient }] = await Promise.all([
         import('@capacitor/app'),
         import('@capacitor/browser'),
         import('@capacitor/status-bar'),
+        import('@capacitor/keyboard'),
         import('./native-auth'),
         import('@/lib/supabase/client'),
       ])
@@ -104,7 +106,25 @@ export function NativeShell() {
         router.replace(result === 'ok' ? '/inicio/' : `/login/?error=${result}`)
       }
 
+      // Teclado: deja espacio abajo (--kb-inset en <body>) y lleva el campo activo a la vista, para que no lo tape.
+      let baseHeight = window.innerHeight
+      const setInset = (px: number) => document.body.style.setProperty('--kb-inset', `${px}px`)
+      const showActive = () => {
+        const el = document.activeElement
+        if (el instanceof HTMLElement && el !== document.body) el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      }
+
       const listeners = await Promise.all([
+        Keyboard.addListener('keyboardWillShow', () => {
+          baseHeight = Math.max(baseHeight, window.innerHeight)
+        }),
+        Keyboard.addListener('keyboardDidShow', ({ keyboardHeight }) => {
+          requestAnimationFrame(() => {
+            setInset(keyboardInset(keyboardHeight, baseHeight, window.innerHeight))
+            requestAnimationFrame(showActive)
+          })
+        }),
+        Keyboard.addListener('keyboardWillHide', () => setInset(0)),
         App.addListener('backButton', ({ canGoBack }) =>
           handleBack({
             closeTopSheet,

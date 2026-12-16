@@ -71,7 +71,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   }, [])
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center">
+    <div className="fixed inset-0 z-50 flex items-end justify-center pb-[var(--kb-inset,0px)] md:items-center">
       <div data-testid="sheet-backdrop" className="absolute inset-0 bg-black/40" onClick={onClose} />
       <div
         ref={panel}
@@ -79,7 +79,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="relative flex max-h-[92vh] w-full flex-col overflow-y-auto rounded-t-2xl bg-card p-4 shadow-[var(--shadow-card)] outline-none md:max-w-md md:rounded-2xl md:p-6"
+        className="relative flex max-h-[calc(92dvh-var(--kb-inset,0px))] w-full flex-col overflow-y-auto rounded-t-2xl bg-card p-4 shadow-[var(--shadow-card)] outline-none md:max-w-md md:rounded-2xl md:p-6"
       >
         <div className="mb-3 flex items-center justify-between">
           <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
