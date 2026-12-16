@@ -11,6 +11,7 @@ import { Keypad } from '@/ui/components/Keypad'
 import { Sheet } from '@/ui/components/Sheet'
 import { useDistribute } from './distribute-context'
 import type { QuickAddKind } from './quick-add-context'
+import { FixedForm } from './fixed-form'
 
 export function QuickAddSheet({ initialKind, initialAnt = false, onClose }: { initialKind: QuickAddKind; initialAnt?: boolean; onClose: () => void }) {
   const t = useTranslations('quickAdd')
@@ -24,10 +25,13 @@ export function QuickAddSheet({ initialKind, initialAnt = false, onClose }: { in
   const [incomeTypeId, setIncomeTypeId] = useState<string | null>(null)
   const [date, setDate] = useState(localToday())
   const [note, setNote] = useState('')
+  // Desde el + también se crea un pago fijo o una suscripción (abre su formulario en lugar de este panel).
+  const [newFixed, setNewFixed] = useState<'fijo' | 'sub' | null>(null)
   const submitting = useRef(false)
   const save = useFinanceMutation((repo, tx: Parameters<typeof repo.addTransaction>[0]) => repo.addTransaction(tx))
 
   if (!data) return null
+  if (newFixed) return <FixedForm initial={null} subscription={newFixed === 'sub'} onClose={onClose} />
   const { currency, locale } = data.profile
   const decimals = CURRENCIES[currency].decimals
   const amount = keypadToMoney(digits, decimals)
@@ -94,6 +98,14 @@ export function QuickAddSheet({ initialKind, initialAnt = false, onClose }: { in
         <div role="group" aria-label={t('kind')} className="flex gap-1 rounded-xl bg-bg p-1">
           {toggle('gasto', t('expense'))}
           {toggle('ingreso', t('income'))}
+        </div>
+        <div className="flex gap-2">
+          <button type="button" onClick={() => setNewFixed('fijo')} className="min-h-11 flex-1 rounded-xl border border-border px-3 text-sm font-medium">
+            {t('newFixed')}
+          </button>
+          <button type="button" onClick={() => setNewFixed('sub')} className="min-h-11 flex-1 rounded-xl border border-border px-3 text-sm font-medium">
+            {t('newSubscription')}
+          </button>
         </div>
 
         <p data-testid="quick-amount" aria-label={t('amount')} className="num py-1 text-center text-4xl font-semibold">

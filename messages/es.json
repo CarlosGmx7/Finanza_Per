@@ -114,7 +114,9 @@
     "note": "Nota (opcional)",
     "save": "Guardar",
     "saving": "Guardando...",
-    "error": "No pudimos guardar. Inténtalo de nuevo."
+    "error": "No pudimos guardar. Inténtalo de nuevo.",
+    "newFixed": "Pago fijo",
+    "newSubscription": "Suscripción"
   },
   "distributeSheet": {
     "title": "Repartir",
@@ -210,7 +212,8 @@
     "inactive": "Inactivos",
     "reactivate": "Reactivar",
     "subscription": "Es una suscripción",
-    "subscriptionHelp": "Netflix, Spotify y otros pagos pequeños del mes: en Inicio se agrupan en un botón."
+    "subscriptionHelp": "Netflix, Spotify y otros pagos pequeños del mes: en Inicio se agrupan en un botón.",
+    "newSubTitle": "Nueva suscripción"
   },
   "debts": {
     "title": "Deudas",
