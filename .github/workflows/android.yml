@@ -7,7 +7,10 @@ on:
       - "src/**"
       - "android/**"
       - "messages/**"
+      - "public/**"
       - "package.json"
+      - "pnpm-lock.yaml"
+      - "next.config.ts"
       - "capacitor.config.ts"
       - ".github/workflows/android.yml"
   workflow_dispatch:
