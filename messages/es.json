@@ -81,7 +81,11 @@
     "fixedBadge": "Fijo",
     "fixedDone": "Ya cumpliste este gasto fijo este mes. ¿Lo quitas de fijos?",
     "fixedRemove": "Quitar de fijos",
-    "fixedKeep": "Mantener"
+    "fixedKeep": "Mantener",
+    "subscriptions": "Suscripciones",
+    "subscriptionsSummary": "{count, plural, one {# pendiente} other {# pendientes}} · <amount></amount>",
+    "paid": "Pagado",
+    "addSubscription": "Agregar o editar suscripciones"
   },
   "nav": {
     "label": "Navegación principal",
@@ -204,7 +208,9 @@
     "deactivateAsk": "¿Desactivar este pago fijo?",
     "deactivateConfirm": "Sí, desactivar",
     "inactive": "Inactivos",
-    "reactivate": "Reactivar"
+    "reactivate": "Reactivar",
+    "subscription": "Es una suscripción",
+    "subscriptionHelp": "Netflix, Spotify y otros pagos pequeños del mes: en Inicio se agrupan en un botón."
   },
   "debts": {
     "title": "Deudas",

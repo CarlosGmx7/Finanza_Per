@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { Settings } from 'lucide-react'
+import { ChevronDown, Settings } from 'lucide-react'
 import { getPeriod, localToday, shiftPeriod } from '@/domain/period'
 import type { Category, ISODate } from '@/domain/types'
 import { useBudget, useFinanceData, useFinanceMutation } from '@/data/use-finance'
@@ -41,6 +41,7 @@ export default function InicioPage() {
   const [offset, setOffset] = useState(0)
   const [editingCap, setEditingCap] = useState<string | null>(null)
   const [paying, setPaying] = useState<string | null>(null)
+  const [subsOpen, setSubsOpen] = useState(false)
   const [, setKeptTick] = useState(0)
   const unfix = useFinanceMutation((repo, c: Category) => repo.upsertCategory({ ...c, fixed: false }))
   const monthStartDay = data?.profile.monthStartDay ?? 1
@@ -51,7 +52,27 @@ export default function InicioPage() {
   const { displayName } = data.profile
   const catById = new Map(data.categories.map((c) => [c.id, c]))
   const fixedById = new Map(data.fixedPayments.map((f) => [f.id, f]))
-  const upcoming = budget.fixed.filter((f) => f.status !== 'pagado')
+  const isSub = (id: string) => !!fixedById.get(id)?.subscription
+  const upcoming = budget.fixed.filter((f) => f.status !== 'pagado' && !isSub(f.fixedPaymentId))
+  // Suscripciones del mes (pagadas y pendientes), agrupadas en un botón desplegable.
+  const subs = budget.fixed.filter((f) => isSub(f.fixedPaymentId))
+  const subsPending = subs.filter((f) => f.status !== 'pagado')
+  const subsPendingTotal = subsPending.reduce((sum, f) => sum + f.amount, 0)
+  const fixedRow = (f: (typeof budget.fixed)[number]) => {
+    const name = fixedById.get(f.fixedPaymentId)?.name
+    return (
+      <button key={f.fixedPaymentId} type="button" data-testid={`fixed-${name}`} aria-label={t('payFixed', { name: name ?? '' })} onClick={() => setPaying(f.fixedPaymentId)} className="flex min-h-11 items-center justify-between gap-3 text-left">
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-medium">{name}</span>
+          <span className="block text-xs text-muted">{t('dueOn', { date: dayLabel(f.dueDate, lang) })}</span>
+        </span>
+        <span className="flex shrink-0 items-center gap-2">
+          {f.isDue && <span className="rounded-full bg-warn/15 px-2 py-0.5 text-xs font-medium text-warn">{t('dueBadge')}</span>}
+          <MoneyText amount={f.amount} className="text-sm font-medium" />
+        </span>
+      </button>
+    )
+  }
   const isEmpty = !budget.categories.some((l) => l.assigned > 0 || l.spent > 0)
   const canDistribute = budget.porAsignar > 0
   const freePct = Math.round(budget.libreRatio * 100)
@@ -175,24 +196,40 @@ export default function InicioPage() {
         <section aria-labelledby="fixed-title" className={isEmpty ? 'lg:col-span-2' : ''}>
           <h2 id="fixed-title" className="mb-2 px-1 text-sm font-semibold text-muted">{t('upcoming')}</h2>
           <Card className="flex flex-col gap-3">
-            {upcoming.length === 0 ? (
+            {upcoming.length === 0 && subs.length === 0 ? (
               <p className="text-sm text-muted">{t('upcomingEmpty')}</p>
             ) : (
-              upcoming.map((f) => {
-                const name = fixedById.get(f.fixedPaymentId)?.name
-                return (
-                  <button key={f.fixedPaymentId} type="button" data-testid={`fixed-${name}`} aria-label={t('payFixed', { name: name ?? '' })} onClick={() => setPaying(f.fixedPaymentId)} className="flex min-h-11 items-center justify-between gap-3 text-left">
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-medium">{name}</span>
-                      <span className="block text-xs text-muted">{t('dueOn', { date: dayLabel(f.dueDate, lang) })}</span>
+              upcoming.map(fixedRow)
+            )}
+            {subs.length > 0 && (
+              <div className="flex flex-col gap-3 border-t border-border pt-3 first:border-t-0 first:pt-0">
+                <button type="button" aria-expanded={subsOpen} aria-controls="subs-list" onClick={() => setSubsOpen((o) => !o)} className="flex min-h-11 items-center justify-between gap-3 text-left">
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium">{t('subscriptions')}</span>
+                    <span className="block text-xs text-muted">
+                      {t.rich('subscriptionsSummary', { count: subsPending.length, amount: () => <MoneyText amount={subsPendingTotal} /> })}
                     </span>
-                    <span className="flex shrink-0 items-center gap-2">
-                      {f.isDue && <span className="rounded-full bg-warn/15 px-2 py-0.5 text-xs font-medium text-warn">{t('dueBadge')}</span>}
-                      <MoneyText amount={f.amount} className="text-sm font-medium" />
-                    </span>
-                  </button>
-                )
-              })
+                  </span>
+                  <ChevronDown size={18} aria-hidden="true" className={`shrink-0 text-muted transition-transform ${subsOpen ? 'rotate-180' : ''}`} />
+                </button>
+                {subsOpen && (
+                  <div id="subs-list" className="flex flex-col gap-3 pl-3">
+                    {subs.map((f) =>
+                      f.status === 'pagado' ? (
+                        <div key={f.fixedPaymentId} data-testid={`fixed-${fixedById.get(f.fixedPaymentId)?.name}`} className="flex min-h-11 items-center justify-between gap-3 text-muted">
+                          <span className="truncate text-sm">{fixedById.get(f.fixedPaymentId)?.name}</span>
+                          <span className="rounded-full bg-accent/15 px-2 py-0.5 text-xs font-medium text-accent-text">{t('paid')}</span>
+                        </div>
+                      ) : (
+                        fixedRow(f)
+                      ),
+                    )}
+                    <Link href="/ajustes/pagos-fijos" className="flex min-h-11 items-center text-sm font-medium text-accent-text">
+                      {t('addSubscription')}
+                    </Link>
+                  </div>
+                )}
+              </div>
             )}
           </Card>
         </section>

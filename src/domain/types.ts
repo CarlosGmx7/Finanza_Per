@@ -7,7 +7,8 @@ export type CurrencyCode = 'COP' | 'USD' | 'MXN' | 'EUR' | 'ARS' | 'CLP' | 'PEN'
 export interface Category { id: Id; name: string; icon: string; color: string; sortOrder: number; archived: boolean; fixed?: boolean }
 export interface AntType { id: Id; name: string; icon: string; color: string; sortOrder: number; archived: boolean }
 export interface IncomeType { id: Id; name: string; isExtra: boolean }
-export interface FixedPayment { id: Id; name: string; amount: Money; dayOfMonth: number; categoryId: Id; debtId: Id | null; active: boolean }
+// subscription: suscripción mensual (Netflix, Spotify…): en Inicio se agrupa en un botón desplegable; opcional en datos viejos.
+export interface FixedPayment { id: Id; name: string; amount: Money; dayOfMonth: number; categoryId: Id; debtId: Id | null; active: boolean; subscription?: boolean }
 export interface Debt { id: Id; name: string; lender: string | null; monthlyRate: number; installment: Money; paymentDay: number; startDate: ISODate; startingBalance: Money }
 export type Transaction =
   | { id: Id; kind: 'saldo_inicial'; date: ISODate; amount: Money; note: string | null; createdAt?: string }

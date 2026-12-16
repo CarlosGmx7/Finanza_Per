@@ -24,6 +24,7 @@ function FixedForm({ initial, onClose }: { initial: FixedPayment | null; onClose
   const [day, setDay] = useState(String(initial?.dayOfMonth ?? ''))
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? '')
   const [debtId, setDebtId] = useState(initial?.debtId ?? '')
+  const [subscription, setSubscription] = useState(!!initial?.subscription)
   const [confirming, setConfirming] = useState(false)
   const busy = useRef(false)
   const save = useFinanceMutation((repo, f: Draft) => repo.upsertFixedPayment(f))
@@ -51,7 +52,7 @@ function FixedForm({ initial, onClose }: { initial: FixedPayment | null; onClose
 
   const submit = () => {
     if (!canSave) return
-    return run(() => save.mutateAsync({ ...(initial ? { id: initial.id } : {}), name: name.trim(), amount, dayOfMonth: dayNum, categoryId, debtId: debtId || null, active: initial?.active ?? true }))
+    return run(() => save.mutateAsync({ ...(initial ? { id: initial.id } : {}), name: name.trim(), amount, dayOfMonth: dayNum, categoryId, debtId: debtId || null, active: initial?.active ?? true, subscription }))
   }
 
   return (
@@ -91,6 +92,16 @@ function FixedForm({ initial, onClose }: { initial: FixedPayment | null; onClose
             {data.debts.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
           </select>
         </label>
+
+        <button type="button" role="switch" aria-checked={subscription} onClick={() => setSubscription(!subscription)} className="flex min-h-11 w-full items-center justify-between gap-3 text-left">
+          <span className="flex flex-col">
+            <span className="text-sm font-medium">{t('subscription')}</span>
+            <span className="text-xs text-muted">{t('subscriptionHelp')}</span>
+          </span>
+          <span aria-hidden="true" className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${subscription ? 'bg-accent' : 'bg-border'}`}>
+            <span className={`absolute top-0.5 size-6 rounded-full bg-white shadow transition-all ${subscription ? 'left-[22px]' : 'left-0.5'}`} />
+          </span>
+        </button>
 
         {(save.isError || remove.isError) && <p role="alert" className="text-sm text-danger">{t('error')}</p>}
 

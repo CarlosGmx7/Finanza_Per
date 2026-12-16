@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { demoData, seedDemo } from './fixtures'
 import { getPeriod, localToday, shiftPeriod } from '../src/domain/period'
 
@@ -95,4 +95,49 @@ test('en un mes pasado solo aparecen los fijos apartados ahí y el pago dice de 
   await page.getByTestId('fixed-Gym').click()
   const pay = page.getByRole('dialog', { name: 'Pagar Gym' })
   await expect(pay.getByTestId('pay-fixed-period')).toHaveText(await page.getByTestId('month-label').textContent().then((m) => `Pago de ${m}`))
+})
+
+function seedSubs(page: Page) {
+  const d = demoData()
+  const cat = d.fixedPayments[0].categoryId
+  return seedDemo(page, {
+    fixedPayments: [
+      { ...d.fixedPayments[0], subscription: true },
+      { id: 'fx-netflix', name: 'Netflix', amount: 27000, dayOfMonth: 15, categoryId: cat, debtId: null, active: true, subscription: true },
+      { id: 'fx-arriendo', name: 'Arriendo', amount: 900000, dayOfMonth: 1, categoryId: cat, debtId: null, active: true },
+    ],
+  })
+}
+
+test('las suscripciones se agrupan en Próximos pagos y se despliegan con un botón', async ({ page }) => {
+  await seedSubs(page)
+  await page.goto('/inicio')
+  // El pago normal sigue visible; las suscripciones no hasta desplegar
+  await expect(page.getByTestId('fixed-Arriendo')).toBeVisible()
+  await expect(page.getByTestId('fixed-Netflix')).toHaveCount(0)
+  const toggle = page.getByRole('button', { name: /Suscripciones/ })
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(toggle).toContainText('2')
+  await expect(toggle).toContainText('$ 47.000')
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByTestId('fixed-Netflix')).toBeVisible()
+  await expect(page.getByTestId('fixed-Spotify')).toBeVisible()
+  // Se pagan igual que cualquier pago fijo
+  await page.getByTestId('fixed-Netflix').click()
+  await expect(page.getByRole('dialog', { name: 'Pagar Netflix' })).toBeVisible()
+})
+
+test('marcar un pago fijo como suscripción desde Ajustes', async ({ page }) => {
+  await seedDemo(page)
+  await page.goto('/ajustes/pagos-fijos')
+  await page.getByTestId('fixedpay-Spotify').getByRole('button').first().click()
+  const dialog = page.getByRole('dialog', { name: 'Editar pago fijo' })
+  await dialog.getByRole('switch', { name: /Es una suscripción/ }).click()
+  await dialog.getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const saved = await page.evaluate(() => JSON.parse(window.localStorage.getItem('finanza-demo')!))
+  expect(saved.fixedPayments[0].subscription).toBe(true)
+  await page.goto('/inicio')
+  await expect(page.getByRole('button', { name: /Suscripciones/ })).toBeVisible()
 })

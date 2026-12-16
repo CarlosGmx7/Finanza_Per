@@ -29,10 +29,10 @@ const antTypeTo = (a: Partial<AntType>): Row => ({ id: a.id, name: a.name, icon:
 const incomeTypeFrom = (r: Row): IncomeType => ({ id: r.id, name: r.name, isExtra: r.is_extra })
 const incomeTypeTo = (t: Partial<IncomeType>): Row => ({ id: t.id, name: t.name, is_extra: t.isExtra })
 const fixedFrom = (r: Row): FixedPayment => ({
-  id: r.id, name: r.name, amount: Number(r.amount), dayOfMonth: r.day_of_month, categoryId: r.category_id, debtId: r.debt_id, active: r.active,
+  id: r.id, name: r.name, amount: Number(r.amount), dayOfMonth: r.day_of_month, categoryId: r.category_id, debtId: r.debt_id, active: r.active, subscription: r.subscription ?? false,
 })
 const fixedTo = (f: Partial<FixedPayment>): Row => ({
-  id: f.id, name: f.name, amount: f.amount, day_of_month: f.dayOfMonth, category_id: f.categoryId, debt_id: f.debtId, active: f.active,
+  id: f.id, name: f.name, amount: f.amount, day_of_month: f.dayOfMonth, category_id: f.categoryId, debt_id: f.debtId, active: f.active, subscription: f.subscription,
 })
 const debtFrom = (r: Row): Debt => ({
   id: r.id, name: r.name, lender: r.lender, monthlyRate: Number(r.monthly_rate), installment: Number(r.installment),
