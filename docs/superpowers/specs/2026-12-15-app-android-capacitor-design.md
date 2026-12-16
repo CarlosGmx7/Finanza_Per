@@ -11,7 +11,7 @@ Carlos quiere Finanza como app nativa de Android: ícono propio, sin barra del n
 
 ## Metas
 - Un `.apk` instalable que abre Finanza a pantalla completa, con el ícono y nombre "Finanza", y la parte visual disponible sin internet (sin internet muestra un aviso claro en vez de pantalla en blanco).
-- Iniciar sesión **dentro de la app** con un **código de 6 dígitos** enviado al correo.
+- Iniciar sesión en la app con el **enlace del correo, que abre la app** (enlace profundo), o con Google.
 - La versión web en Vercel sigue funcionando para el PC (mismo código).
 - El `.apk` se arma solo en GitHub (no hace falta Android Studio).
 
@@ -40,21 +40,21 @@ La exportación estática (`output: 'export'`) no admite middleware, rutas de se
 - Vercel sirve la exportación estática igual que hoy (misma URL).
 
 ### 2. Inicio de sesión
-- La pantalla de entrada envía el correo con `signInWithOtp` y luego muestra un campo **"Escribe el código de 6 dígitos"** → `verifyOtp({ email, token, type: 'email' })`. Funciona en web y en la app.
+- **Cambio 2026-12-16:** el código de 6 dígitos se descarta. En el plan gratis, Supabase no deja editar las plantillas de correo sin SMTP propio, así que el correo no puede traer `{{ .Token }}`.
+- La pantalla de entrada envía el correo con `signInWithOtp` (cliente PKCE) y muestra "Revisa tu correo y abre el enlace en este dispositivo", con un botón "Enviar otro enlace".
 - En la web el enlace del correo sigue funcionando (vía la página de cliente `/auth/callback`).
-- Dentro de la app nativa, el enlace del correo apunta a la web (`https://finanzapers.vercel.app/auth/callback`, ya autorizada en Supabase): si Carlos toca el enlace en vez de escribir el código, entra en la web del navegador, no en la app. En la app, el camino es el **código**, y la pantalla lo dice *(decisión mía)*.
+- Dentro de la app nativa, `emailRedirectTo` es `com.finanza.app://auth/callback`. Al tocar el enlace en el celular, Android abre la app. La app recibe `?code=…` por `appUrlOpen`, hace `exchangeCodeForSession` y entra. Es el mismo manejador que Google. Carlos ya agregó las dos Redirect URLs en Supabase.
 - **Google también en la app (cambio pedido por Carlos, opción A).**
-  - La primera vez en un dispositivo, Carlos entra con el código de 6 dígitos del correo.
+  - La primera vez en un dispositivo, Carlos entra con el enlace del correo.
   - Después puede usar "Continuar con Google". Supabase une la identidad de Google con la cuenta del mismo correo, así que no se necesita lógica extra ni un paso obligatorio.
   - El registro cerrado (`allowed_emails`) sigue aplicando a Google.
   - Google bloquea el inicio de sesión dentro de vistas web embebidas. Por eso, en la app nativa el botón abre Google en el **navegador del sistema** (`@capacitor/browser`) con `signInWithOAuth({ provider: 'google', options: { redirectTo: 'com.finanza.app://auth/callback', skipBrowserRedirect: true } })`.
   - Supabase devuelve a la app por el enlace profundo `com.finanza.app://auth/callback?code=…`.
   - La app lo recibe (`App.addListener('appUrlOpen')`), hace `exchangeCodeForSession(code)` (flujo PKCE), cierra el navegador y va a `/inicio/`.
-  - Si vuelve con `error`, se muestra un mensaje y se puede usar el código del correo.
+  - Si vuelve con `error`, se muestra un mensaje y se puede usar el enlace del correo.
 - **Pasos manuales de Carlos para Google:**
   - Crear el cliente OAuth en Google Cloud y activar Google en Supabase → Authentication → Sign In / Providers.
   - Agregar en Supabase → Authentication → URL Configuration → Redirect URLs: `com.finanza.app://auth/callback`.
-- **Paso manual de Carlos:** en Supabase → Authentication → Email Templates → *Magic Link*, agregar `{{ .Token }}` al correo. La guía lo explica.
 - Registro cerrado (`allowed_emails`) sin cambios.
 
 ### 3. Capacitor (Android)
@@ -79,11 +79,11 @@ La exportación estática (`output: 'export'`) no admite middleware, rutas de se
 ### Pruebas
 - Las pruebas E2E pasan a correr sobre la **exportación estática servida** (`next build` + servidor estático de `out/`) en modo demo, para probar de verdad el guard en cliente y las rutas nuevas *(decisión mía)*. Las 71 pruebas E2E y las unitarias actuales siguen pasando.
 - El **modo demo** (`NEXT_PUBLIC_DEMO=1`) y el aviso de "falta configuración" en producción se conservan en el guard de cliente.
-- Nuevas: inicio de sesión con código (flujo simulado), guard de sesión en cliente, `/deudas/detalle?id=`, Google nativo por navegador del sistema y enlace profundo (unit del manejo del enlace).
+- Nuevas: inicio de sesión con enlace (envío simulado; en nativo `emailRedirectTo` = enlace profundo), guard de sesión en cliente, `/deudas/detalle?id=`, Google nativo por navegador del sistema y enlace profundo (unit del manejo del enlace).
 - `pnpm build` con `output: 'export'` sin errores; el flujo de GitHub produce un `.apk`.
 
 ## Lo que queda al constructor
-Detalles de la pantalla del código, textos exactos, versión de Capacitor compatible con Node 22, configuración de Gradle/JDK en el flujo.
+Detalles de la pantalla de "revisa tu correo", textos exactos, versión de Capacitor compatible con Node 22, configuración de Gradle/JDK en el flujo.
 
 ## Cambios posteriores (2026-12-16)
 - Estilo C ya está en main. La pantalla de carga usa `#f3f6f4` (claro) y la barra de estado del celular usa el color de la franja (`--band`).

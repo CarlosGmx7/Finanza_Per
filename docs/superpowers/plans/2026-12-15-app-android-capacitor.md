@@ -4,7 +4,7 @@
 
 **Goal:** Empaquetar Finanza completa dentro de una app Android (Capacitor) que se instala con un `.apk` armado por GitHub, manteniendo la web en Vercel con el mismo código.
 
-**Architecture:** La app pasa a ser 100 % cliente y se exporta estática (`output: 'export'` → `out/`). Vercel sirve `out/`; Capacitor copia `out/` dentro del `.apk`. La sesión, el guard de páginas y el intercambio del enlace mágico se hacen en el navegador con `@supabase/ssr` `createBrowserClient`. En la app nativa se entra con un código de 6 dígitos.
+**Architecture:** La app pasa a ser 100 % cliente y se exporta estática (`output: 'export'` → `out/`). Vercel sirve `out/`; Capacitor copia `out/` dentro del `.apk`. La sesión, el guard de páginas y el intercambio del enlace mágico se hacen en el navegador con `@supabase/ssr` `createBrowserClient`. En la app nativa, el enlace del correo y Google regresan a la app por el enlace profundo `com.finanza.app://auth/callback`.
 
 **Tech Stack:** Next.js 15.5 (export estático), React 19, next-intl (sin locale routing), Supabase JS, Capacitor 7 (`@capacitor/core|cli|android|app|status-bar|splash-screen`), Gradle/JDK 21 en GitHub Actions, Playwright 1.63.0, Vitest.
 
@@ -25,7 +25,7 @@
 
 - Recargar o abrir directamente una ruta interna (`/movimientos/`, `/deudas/detalle/?id=…`) en la exportación estática: debe mostrar la pantalla, no 404 → prueba E2E en Task 1 y Task 2 (recarga con `page.reload()`).
 - Sesión vencida o cerrada en el celular (sin internet o token expirado): el guard manda a `/login` o muestra "Sin conexión · Reintentar", nunca pantalla en blanco → Task 1 (guard) y Task 4 (aviso sin conexión).
-- Código de 6 dígitos equivocado o vencido: mensaje claro y se puede volver a pedir, sin quedar bloqueado → Task 3.
+- Enlace del correo vencido o ya usado (o Google cancelado): la app muestra un mensaje claro en `/login/` y se puede pedir otro enlace sin quedar bloqueado → Task 3 (botón reenviar) y Task 4 (`handleAuthDeepLink` → `'error'`).
 - `id` inexistente o ausente en `/deudas/detalle/` (deuda borrada, enlace viejo `/deudas/<id>`): vuelve a la lista de deudas sin romperse → Task 2.
 - Botón Atrás de Android con un panel abierto: cierra el panel en vez de salir de la app → Task 4 (prueba unitaria del manejador).
 
@@ -71,23 +71,29 @@
 - [ ] **Step 2:** FAIL. **Step 3:** Implementar. **Step 4:** `pnpm e2e e2e/deudas.spec.ts --trace off`, `pnpm build` → PASS.
 - [ ] **Step 5:** Commit `refactor(ui): detalle de deuda con parámetro de consulta`.
 
-### Task 3: Entrar con código de 6 dígitos y modo nativo
+### Task 3: Entrar con enlace (que abre la app en nativo) y modo nativo
 
 **Files:**
 - Create: `src/lib/native.ts`
-- Modify: `src/app/(auth)/login/login-form.tsx`, `messages/es.json`, `README.md` (sección de la plantilla de correo)
+- Modify: `src/app/(auth)/login/login-form.tsx`, `messages/es.json`
 - Test: `tests/domain/native.test.ts`, `e2e/login.spec.ts` (con cliente Supabase simulado vía `page.route` a `**/auth/v1/**`)
 
 **Interfaces:**
 - Produces:
   - `isNative(): boolean` en `src/lib/native.ts` — `true` si `window.Capacitor?.isNativePlatform?.()` (sin importar `@capacitor/core` en el paquete web si no hace falta).
-  - `authRedirectUrl(): string` — en nativo `'https://finanzapers.vercel.app/auth/callback/'` (constante `SITE_URL` exportada); en web `${window.location.origin}/auth/callback/`.
-  - Login: paso 1 correo → `signInWithOtp({ email, options: { emailRedirectTo: authRedirectUrl() } })`; paso 2 campo "Código de 6 dígitos" (`inputMode="numeric"`, `autoComplete="one-time-code"`, 6 dígitos) → `verifyOtp({ email, token, type: 'email' })` → `/inicio/`. Error del código → mensaje i18n y botón "Enviar otro código". El enlace del correo sigue funcionando en la web. El botón de Google sigue visible en web y en nativo. En nativo llama a `startGoogleNative()` (Task 4); hasta que Task 4 exista, en nativo usa el flujo web actual.
+  - `NATIVE_AUTH_REDIRECT = 'com.finanza.app://auth/callback'` exportada.
+  - `authRedirectUrl(): string`: en nativo `NATIVE_AUTH_REDIRECT`; en web `${window.location.origin}/auth/callback/`.
+  - Login:
+    - Correo → `signInWithOtp({ email, options: { emailRedirectTo: authRedirectUrl() } })`.
+    - Luego muestra "Revisa tu correo y abre el enlace en este dispositivo" y un botón "Enviar otro enlace". El botón se deshabilita 60 s y muestra la cuenta regresiva.
+    - Si Supabase responde por límite de envíos (429 / `over_email_send_rate_limit`), muestra un mensaje i18n claro: "Ya enviamos varios correos; espera unos minutos".
+    - `/login/?error=link` muestra "El enlace venció o ya se usó. Pide otro.".
+    - Sin campo de código. El botón de Google sigue visible en web y en nativo. En nativo llama a `startGoogleNative()` (Task 4); hasta que Task 4 exista, en nativo usa el flujo web actual.
 
-- [ ] **Step 1: Pruebas que fallan:** unit `isNative`/`authRedirectUrl` con `window.Capacitor` simulado; E2E (`NEXT_PUBLIC_SUPABASE_URL` apuntando a un host simulado con `page.route`, no modo demo): enviar correo muestra el campo de código; código incorrecto (respuesta 403 simulada) muestra el error y "Enviar otro código"; código correcto (sesión simulada) llega a `/inicio/`.
-- [ ] **Step 2:** FAIL. **Step 3:** Implementar. README: paso para agregar `{{ .Token }}` en Supabase → Authentication → Email Templates → Magic Link (texto sugerido: "Tu código para entrar a Finanza es: {{ .Token }}").
+- [ ] **Step 1: Pruebas que fallan:** unit `isNative`/`authRedirectUrl` con `window.Capacitor` simulado; E2E (`NEXT_PUBLIC_SUPABASE_URL` apuntando a un host simulado con `page.route`, no modo demo): enviar correo muestra "Revisa tu correo" y el botón reenviar deshabilitado; con `window.Capacitor` inyectado (`addInitScript`), el cuerpo enviado a `/auth/v1/otp` lleva el `redirect_to` `com.finanza.app://auth/callback` (en web, `…/auth/callback/`); una respuesta 429 simulada muestra el mensaje de límite; `/login/?error=link` muestra el mensaje de enlace vencido.
+- [ ] **Step 2:** FAIL. **Step 3:** Implementar.
 - [ ] **Step 4:** `pnpm test`, `pnpm e2e e2e/login.spec.ts --trace off`, `pnpm build` → PASS.
-- [ ] **Step 5:** Commit `feat: entrar con código de 6 dígitos`.
+- [ ] **Step 5:** Commit `feat: entrar con enlace que abre la app`.
 
 ### Task 4: Proyecto Capacitor Android
 
@@ -103,13 +109,12 @@
   - `<NativeShell/>` (solo hace algo si `isNative()`): `StatusBar` con el color de la franja (`--band` leído con `getComputedStyle`, texto claro) y que se actualiza al cambiar de tema; botón Atrás vía `App.addListener('backButton', handleBack)`.
   - `handleBack(ctx: { closeTopSheet: () => boolean; canGoBack: boolean; pathname: string; goBack: () => void; exitApp: () => void }): void` exportada y pura: si `closeTopSheet()` cerró algo → nada más; si `pathname` es `/inicio/` → `exitApp()`; si `canGoBack` → `goBack()`; si no → `exitApp()`. Los paneles (`Sheet`) registran su cierre en una pila simple `registerSheetClose(fn): () => void` en `src/ui/components/Sheet.tsx`.
   - `src/lib/native-auth.ts`:
-    - `GOOGLE_NATIVE_REDIRECT = 'com.finanza.app://auth/callback'`.
-    - `startGoogleNative(supabase): Promise<void>`: llama a `signInWithOAuth({ provider: 'google', options: { redirectTo: GOOGLE_NATIVE_REDIRECT, skipBrowserRedirect: true } })` y luego a `Browser.open({ url: data.url })`.
+    - `startGoogleNative(supabase): Promise<void>`: llama a `signInWithOAuth({ provider: 'google', options: { redirectTo: NATIVE_AUTH_REDIRECT, skipBrowserRedirect: true } })` y luego a `Browser.open({ url: data.url })`.
     - `handleAuthDeepLink(url: string, supabase): Promise<'ok' | 'ignored' | 'error'>`. Es pura salvo la llamada a supabase:
-      - URL que no empieza con `GOOGLE_NATIVE_REDIRECT` → `'ignored'`.
+      - URL que no empieza con `NATIVE_AUTH_REDIRECT` (de Task 3) → `'ignored'`.
       - Con `code` → `exchangeCodeForSession(code)`, y `'ok'` si no hay error.
       - Con `error` o `error_description`, o si el intercambio falla → `'error'`.
-    - `NativeShell` registra `App.addListener('appUrlOpen', e => handleAuthDeepLink(e.url, supabase))`. Con `'ok'` cierra el navegador (`Browser.close()`) y va a `/inicio/`. Con `'error'` va a `/login/?error=google` y el login muestra un mensaje i18n: "No se pudo entrar con Google. Entra con el código del correo."
+    - `NativeShell` registra `App.addListener('appUrlOpen', e => handleAuthDeepLink(e.url, supabase))`. Con `'ok'` cierra el navegador (`Browser.close()`) y va a `/inicio/`. Con `'error'` va a `/login/?error=link` (mensaje de Task 3). Sirve igual para el enlace del correo y para Google.
     - Dependencias: `@capacitor/browser` y `@capacitor/app`.
   - Sin internet: si la carga falla por red, el error existente de `OnboardingGuard` muestra "Sin conexión" + "Reintentar" (mensaje i18n nuevo cuando `navigator.onLine === false`).
 
@@ -129,6 +134,6 @@
 - Produces: flujo que en `push` a `main` (ruta `src/**`, `android/**`, `messages/**`, `package.json`, `capacitor.config.ts`, el propio flujo) y `workflow_dispatch`: Node 22 + pnpm, `pnpm install --frozen-lockfile`, valida que `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` (definidos en `env:` del flujo con los valores públicos del proyecto, que Carlos confirma) no estén vacíos (falla si lo están), `pnpm build`, `npx cap sync android`, JDK 21 (`actions/setup-java`), `./gradlew assembleRelease`, renombra a `Finanza.apk` y publica/actualiza la Release con tag `latest` (`softprops/action-gh-release` con `prerelease: false`, reemplazando el asset). `permissions: contents: write`.
 
 - [ ] **Step 1:** Validar el YAML localmente (`npx --yes @action-validator/cli .github/workflows/android.yml` o `python -c "import yaml…"`) y que `cd android && ./gradlew tasks` no es necesario aquí (sin SDK). Revisar a mano: rutas, versión de Java, nombre del asset.
-- [ ] **Step 2:** README: descargar `Finanza.apk` desde `https://github.com/CarlosGmx7/Finanza_Per/releases/latest` en el celular → permitir instalar apps desconocidas para el navegador → instalar; actualizar instalando encima; la plantilla de correo de Supabase con `{{ .Token }}`; activar Google (cliente OAuth en Google Cloud → Supabase → Providers → Google) y agregar `com.finanza.app://auth/callback` en Redirect URLs; la primera vez en un dispositivo nuevo se entra con el código del correo y luego con Google; que la app necesita internet para los datos.
+- [ ] **Step 2:** README: descargar `Finanza.apk` desde `https://github.com/CarlosGmx7/Finanza_Per/releases/latest` en el celular → permitir instalar apps desconocidas para el navegador → instalar; actualizar instalando encima; activar Google (cliente OAuth en Google Cloud → Supabase → Providers → Google) y agregar `com.finanza.app://auth/callback` en Redirect URLs; la primera vez en un dispositivo nuevo se entra con el enlace del correo, abierto en ese mismo celular, y luego con Google; que la app necesita internet para los datos.
 - [ ] **Step 3:** Commit `ci: armar el .apk de Android en GitHub`.
 - [ ] **Step 4 (tras subir a `main`):** confirmar con Carlos que la Release `latest` tiene `Finanza.apk` (el asistente no puede leer los resultados de Actions); si falla, Carlos comparte el error del log.
