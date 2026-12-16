@@ -1,5 +1,5 @@
 'use client'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -161,9 +161,14 @@ export function DebtDetailPage() {
   const [confirming, setConfirming] = useState(false)
   const busy = useRef(false)
   const remove = useFinanceMutation((repo, debtId: string) => repo.removeDebt(debtId))
+  const debt = data?.debts.find((d) => d.id === id)
+  // Sin id o con una deuda que ya no existe (borrada, enlace viejo): de vuelta a la lista.
+  const missing = !!data && !debt
+  useEffect(() => {
+    if (missing) router.replace('/deudas/')
+  }, [missing, router])
   if (!data) return null
 
-  const debt = data.debts.find((d) => d.id === id)
   const back = (
     <Link href="/deudas/" className="flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm text-white">
       <ArrowLeft size={16} aria-hidden="true" />

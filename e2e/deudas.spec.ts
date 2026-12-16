@@ -98,3 +98,36 @@ test('un abono que salda la deuda desactiva su pago fijo', async ({ page }) => {
   const saved = await page.evaluate(() => JSON.parse(window.localStorage.getItem('finanza-demo')!))
   expect(saved.fixedPayments.find((f: { debtId: string | null }) => f.debtId).active).toBe(false)
 })
+
+test('el detalle de deuda vive en /deudas/detalle/?id= y sobrevive a recargar', async ({ page }) => {
+  await seedDemo(page)
+  await page.goto('/deudas')
+  await addDebt(page, 'Préstamo', '10000000', '450000')
+  await page.getByTestId('debt-Préstamo').click()
+  await expect(page).toHaveURL(/\/deudas\/detalle\/\?id=[^&]+$/)
+  await expect(page.getByRole('heading', { name: 'Préstamo' })).toBeVisible()
+  await page.reload()
+  await expect(page).toHaveURL(/\/deudas\/detalle\/\?id=/)
+  await expect(page.getByRole('heading', { name: 'Préstamo' })).toBeVisible()
+  await expect(page.getByTestId('debt-balance')).toContainText('10.000.000')
+})
+
+test('un id inexistente o ausente en el detalle vuelve a la lista de deudas', async ({ page }) => {
+  await seedDemo(page)
+  await page.goto('/deudas/detalle/?id=no-existe')
+  await expect(page).toHaveURL(/\/deudas\/$/)
+  await page.goto('/deudas/detalle/')
+  await expect(page).toHaveURL(/\/deudas\/$/)
+})
+
+test('un enlace viejo /deudas/<id> se redirige al detalle por parámetro', async ({ page }) => {
+  await seedDemo(page)
+  await page.goto('/deudas')
+  await addDebt(page, 'Préstamo', '10000000', '450000')
+  await page.getByTestId('debt-Préstamo').click()
+  await expect(page).toHaveURL(/\/deudas\/detalle\/\?id=/)
+  const id = new URL(page.url()).searchParams.get('id')!
+  await page.goto(`/deudas/${id}`)
+  await expect(page).toHaveURL(new RegExp(`/deudas/detalle/\\?id=${id}$`))
+  await expect(page.getByRole('heading', { name: 'Préstamo' })).toBeVisible()
+})

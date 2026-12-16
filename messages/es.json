@@ -1,7 +1,8 @@
 {
   "app": {
     "name": "Finanza",
-    "tagline": "Tus finanzas personales, claras y tranquilas."
+    "tagline": "Tus finanzas personales, claras y tranquilas.",
+    "notFound": "No encontramos esta página."
   },
   "login": {
     "title": "Inicia sesión",

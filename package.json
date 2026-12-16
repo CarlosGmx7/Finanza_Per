@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "npm run serve:out",
     "serve:out": "node scripts/serve-out.mjs",
     "lint": "eslint",
     "test": "vitest run",
