@@ -5,6 +5,7 @@ import { FinanceQueryProvider } from '@/data/query-provider'
 import messages from '../../messages/es.json'
 import { IntlProvider } from './intl-provider'
 import { SwRegister } from './sw-register'
+import { NativeShell } from '@/lib/native-shell'
 import './globals.css'
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <FinanceQueryProvider>{children}</FinanceQueryProvider>
           </ThemeProvider>
           <SwRegister />
+          <NativeShell />
         </IntlProvider>
       </body>
     </html>

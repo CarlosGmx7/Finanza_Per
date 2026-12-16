@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { createClient } from '@/lib/supabase/client'
 import { isClosedSignupError } from '@/lib/supabase/errors'
-import { authRedirectUrl } from '@/lib/native'
+import { authRedirectUrl, isNative } from '@/lib/native'
 
 type Problem = 'closed' | 'generic' | 'link' | 'rateLimit' | null
 
@@ -88,6 +88,16 @@ export function LoginForm() {
     const supabase = createClient()
     if (!supabase) return
     setProblem(null)
+    // En la app Android, Google se abre en el navegador del sistema (no deja entrar desde la vista web).
+    if (isNative()) {
+      const { startGoogleNative } = await import('@/lib/native-auth')
+      try {
+        await startGoogleNative(supabase)
+      } catch (err) {
+        setProblem(problemFor(err as { message: string; status?: number; code?: string }))
+      }
+      return
+    }
     const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: authRedirectUrl() } })
     if (error) setProblem(problemFor(error))
   }

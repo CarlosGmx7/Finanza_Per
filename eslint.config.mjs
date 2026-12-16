@@ -18,6 +18,7 @@ const eslintConfig = [
       "out/**",
       "out-login/**",
       "build/**",
+      "android/**",
       "next-env.d.ts",
     ],
   },

@@ -42,8 +42,12 @@ test('en web el redirect_to es /auth/callback sin barra final', async ({ page })
 })
 
 test('en la app nativa el redirect_to es el enlace profundo', async ({ page }) => {
+  // `@capacitor/core` (lo carga NativeShell en nativo) recalcula `isNativePlatform` con la plataforma:
+  // se declara Android con `CapacitorCustomPlatform` para que el simulacro sobreviva a esa carga.
   await page.addInitScript(() => {
-    ;(window as unknown as { Capacitor: unknown }).Capacitor = { isNativePlatform: () => true }
+    const w = window as unknown as { Capacitor: unknown; CapacitorCustomPlatform: unknown }
+    w.Capacitor = { isNativePlatform: () => true }
+    w.CapacitorCustomPlatform = { name: 'android', plugins: {} }
   })
   const bodies = await mockOtp(page)
   await sendLink(page)

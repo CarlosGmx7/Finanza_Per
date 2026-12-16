@@ -17,3 +17,14 @@ export function isNative(): boolean {
 export function authRedirectUrl(): string {
   return isNative() ? NATIVE_AUTH_REDIRECT : `${window.location.origin}/auth/callback`
 }
+
+/** El navegador sabe que no hay internet (`navigator.onLine === false`); sin navigator cuenta como con conexión. */
+export function isOffline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false
+}
+
+/** Qué mensaje mostrar cuando falla la carga: configuración, sin conexión o el error genérico. */
+export function loadErrorKey({ configError, offline }: { configError: boolean; offline: boolean }): 'configError' | 'offline' | 'loadError' {
+  if (configError) return 'configError'
+  return offline ? 'offline' : 'loadError'
+}

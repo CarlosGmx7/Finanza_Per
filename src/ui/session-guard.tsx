@@ -4,15 +4,21 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
+import { isOffline } from '@/lib/native'
 
-type Handlers = { replace: (href: string) => void; ready: () => void }
+type Handlers = { replace: (href: string) => void; ready: () => void; offline?: () => void }
 
 /**
  * Revisa la sesión en el navegador: sin sesión manda a /login/; con sesión llama `ready`.
  * Además, si la sesión se cierra (en otra pestaña o al vencer), manda a /login/. Devuelve la limpieza.
  */
-export function watchSession(supabase: SupabaseClient, { replace, ready }: Handlers): () => void {
+export function watchSession(supabase: SupabaseClient, { replace, ready, offline }: Handlers): () => void {
   let active = true
+  // Sin internet no se puede renovar ni revisar la sesión: mandar a /login/ sería un callejón sin salida.
+  const noSession = () => {
+    if (offline && isOffline()) offline()
+    else replace('/login/')
+  }
   const {
     data: { subscription },
   } = supabase.auth.onAuthStateChange((event) => {
@@ -23,11 +29,11 @@ export function watchSession(supabase: SupabaseClient, { replace, ready }: Handl
     .then(({ data }) => {
       if (!active) return
       if (data.session) ready()
-      else replace('/login/')
+      else noSession()
     })
     .catch(() => {
-      // Sin poder leer la sesión se manda a iniciar sesión en vez de dejar la pantalla en blanco.
-      if (active) replace('/login/')
+      // Sin poder leer la sesión se manda a iniciar sesión (o se avisa "Sin conexión") en vez de dejar la pantalla en blanco.
+      if (active) noSession()
     })
   return () => {
     active = false
@@ -44,12 +50,35 @@ export function SessionGuard({ children }: { children: ReactNode }) {
   const router = useRouter()
   const [supabase] = useState(() => createClient())
   const [ok, setOk] = useState(!supabase)
+  const [offline, setOffline] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     if (!supabase) return
-    return watchSession(supabase, { replace: (href) => router.replace(href), ready: () => setOk(true) })
-  }, [supabase, router])
+    return watchSession(supabase, {
+      replace: (href) => router.replace(href),
+      ready: () => setOk(true),
+      offline: () => setOffline(true),
+    })
+  }, [supabase, router, attempt])
 
+  if (!ok && offline) {
+    return (
+      <div role="alert" className="flex flex-col items-start gap-3 p-6">
+        <p className="text-sm">{t('offline')}</p>
+        <button
+          type="button"
+          onClick={() => {
+            setOffline(false)
+            setAttempt((n) => n + 1)
+          }}
+          className="min-h-11 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent"
+        >
+          {t('retry')}
+        </button>
+      </div>
+    )
+  }
   if (!ok) return <p className="p-6 text-muted">{t('loading')}</p>
   return <>{children}</>
 }

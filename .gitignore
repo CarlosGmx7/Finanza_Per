@@ -48,3 +48,9 @@ next-env.d.ts
 
 # sdd
 /.superpowers/
+
+# android (Capacitor): salidas de compilación y la copia de out/
+/android/app/build/
+/android/build/
+/android/.gradle/
+/android/app/src/main/assets/public/

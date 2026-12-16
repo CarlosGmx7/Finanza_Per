@@ -55,6 +55,7 @@
     "loading": "Cargando...",
     "loadError": "No pudimos cargar tus datos. Revisa tu conexión e inténtalo de nuevo.",
     "retry": "Reintentar",
+    "offline": "Sin conexión. Revisa tu internet e inténtalo de nuevo.",
     "configError": "La app no está configurada: faltan los datos de conexión con la base de datos. Quien administra la app debe revisar la configuración.",
     "available": "Disponible para gastar",
     "freePct": "{pct}% libre",

@@ -3,6 +3,26 @@ import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
+/** Pila de cierres de los paneles abiertos (el último es el de arriba); la usa el botón Atrás de Android. */
+const sheetCloses: Array<() => void> = []
+
+/** Registra el cierre de un panel abierto; devuelve la función que lo quita de la pila. */
+export function registerSheetClose(close: () => void): () => void {
+  sheetCloses.push(close)
+  return () => {
+    const i = sheetCloses.lastIndexOf(close)
+    if (i !== -1) sheetCloses.splice(i, 1)
+  }
+}
+
+/** Cierra el panel de arriba; `false` si no había ninguno abierto. */
+export function closeTopSheet(): boolean {
+  const close = sheetCloses[sheetCloses.length - 1]
+  if (!close) return false
+  close()
+  return true
+}
+
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 /** Panel inferior en móvil (<768px) y diálogo centrado en escritorio. Se monta solo mientras está abierto. */
@@ -41,7 +61,9 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       }
     }
     document.addEventListener('keydown', onKey)
+    const unregister = registerSheetClose(() => onCloseRef.current())
     return () => {
+      unregister()
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = previousOverflow
       previous?.focus?.()

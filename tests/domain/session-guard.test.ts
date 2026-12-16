@@ -77,6 +77,44 @@ describe('watchSession', () => {
   })
 })
 
+describe('watchSession sin internet', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('si getSession falla sin conexión avisa offline en vez de mandar a /login/', async () => {
+    const { watchSession } = await import('@/ui/session-guard')
+    vi.stubGlobal('navigator', { onLine: false })
+    const sb = fakeSupabase(null)
+    sb.auth.getSession.mockRejectedValueOnce(new Error('Failed to fetch'))
+    const offline = vi.fn()
+    watchSession(sb as never, { replace, ready: vi.fn(), offline })
+    await flush()
+    expect(offline).toHaveBeenCalled()
+    expect(replace).not.toHaveBeenCalled()
+  })
+
+  it('sin sesión y sin conexión (no pudo renovar el token) avisa offline', async () => {
+    const { watchSession } = await import('@/ui/session-guard')
+    vi.stubGlobal('navigator', { onLine: false })
+    const offline = vi.fn()
+    watchSession(fakeSupabase(null) as never, { replace, ready: vi.fn(), offline })
+    await flush()
+    expect(offline).toHaveBeenCalled()
+    expect(replace).not.toHaveBeenCalled()
+  })
+
+  it('si getSession falla con conexión sigue mandando a /login/', async () => {
+    const { watchSession } = await import('@/ui/session-guard')
+    vi.stubGlobal('navigator', { onLine: true })
+    const sb = fakeSupabase(null)
+    sb.auth.getSession.mockRejectedValueOnce(new Error('boom'))
+    const offline = vi.fn()
+    watchSession(sb as never, { replace, ready: vi.fn(), offline })
+    await flush()
+    expect(replace).toHaveBeenCalledWith('/login/')
+    expect(offline).not.toHaveBeenCalled()
+  })
+})
+
 describe('<SessionGuard>', () => {
   it('en modo demo (sin cliente de Supabase) muestra los hijos de inmediato', async () => {
     client = null

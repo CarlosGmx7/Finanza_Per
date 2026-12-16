@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { useFinanceData } from '@/data/use-finance'
 import { isRepoConfigError } from '@/data/repo'
 import { createClient, hasSupabaseConfig } from '@/lib/supabase/client'
+import { isOffline, loadErrorKey } from '@/lib/native'
 
 /** Lleva a /onboarding mientras el perfil no esté completo (funciona también en modo demo). Si la carga falla, permite reintentar. */
 export function OnboardingGuard({ children }: { children: ReactNode }) {
@@ -33,7 +34,8 @@ export function OnboardingGuard({ children }: { children: ReactNode }) {
       .getSession()
       .then(({ data: s }) => {
         if (cancelled) return
-        if (s.session) setCheckedError(error)
+        // Sin internet no se manda a /login/ (callejón sin salida): se avisa "Sin conexión" con Reintentar.
+        if (s.session || isOffline()) setCheckedError(error)
         else router.replace('/login/')
       })
       .catch(() => {
@@ -47,7 +49,7 @@ export function OnboardingGuard({ children }: { children: ReactNode }) {
   if (isError && !data && !checkingSession) {
     return (
       <div role="alert" className="flex flex-col items-start gap-3 p-6">
-        <p className="text-sm">{configError ? t('configError') : t('loadError')}</p>
+        <p className="text-sm">{t(loadErrorKey({ configError, offline: isOffline() }))}</p>
         {!configError && (
           <button type="button" disabled={isFetching} onClick={() => void refetch()} className="min-h-11 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent disabled:opacity-40">
             {t('retry')}
