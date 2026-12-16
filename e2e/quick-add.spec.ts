@@ -102,3 +102,19 @@ test('el botón + queda en el centro de la barra inferior', async ({ page }) => 
   const plus = (await page.getByTestId('bottom-bar').getByRole('button', { name: 'Registrar' }).boundingBox())!
   expect(Math.abs(plus.x + plus.width / 2 - (bar.x + bar.width / 2))).toBeLessThan(2)
 })
+
+test('cerrar Pago fijo o Suscripción vuelve al menú del botón +', async ({ page }) => {
+  await seedDemo(page)
+  await page.goto('/inicio')
+  await page.getByRole('button', { name: 'Registrar' }).first().click()
+  const menu = page.getByRole('dialog', { name: 'Registrar' })
+  await menu.getByRole('button', { name: 'Ingreso', exact: true }).click()
+  await menu.getByRole('button', { name: 'Suscripción' }).click()
+  await page.getByRole('dialog', { name: 'Nueva suscripción' }).getByRole('button', { name: 'Cerrar' }).click()
+  // De vuelta en el menú, en la misma pestaña (Ingreso)
+  await expect(menu).toBeVisible()
+  await expect(menu.getByRole('button', { name: 'Ingreso', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await menu.getByRole('button', { name: 'Pago fijo' }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Registrar' })).toBeVisible()
+})

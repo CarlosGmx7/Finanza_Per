@@ -12,8 +12,11 @@ import { Sheet } from '@/ui/components/Sheet'
 
 type Draft = New<FixedPayment> & { id?: string }
 
-/** Crear o editar un pago fijo o una suscripción. `subscription` marca la opción al crear uno nuevo. */
-export function FixedForm({ initial, subscription: presetSub = false, onClose }: { initial: FixedPayment | null; subscription?: boolean; onClose: () => void }) {
+/**
+ * Crear o editar un pago fijo o una suscripción. `subscription` marca la opción al crear uno nuevo.
+ * `onBack`: qué hacer al cerrar sin guardar (X, fondo, Escape, Atrás); si falta, se usa `onClose`.
+ */
+export function FixedForm({ initial, subscription: presetSub = false, onClose, onBack }: { initial: FixedPayment | null; subscription?: boolean; onClose: () => void; onBack?: () => void }) {
   const t = useTranslations('fixedPayments')
   const { data } = useFinanceData()
   const [name, setName] = useState(initial?.name ?? '')
@@ -53,7 +56,7 @@ export function FixedForm({ initial, subscription: presetSub = false, onClose }:
   }
 
   return (
-    <Sheet title={initial ? t('editTitle') : presetSub ? t('newSubTitle') : t('newTitle')} onClose={onClose}>
+    <Sheet title={initial ? t('editTitle') : presetSub ? t('newSubTitle') : t('newTitle')} onClose={onBack ?? onClose}>
       <div className="flex flex-col gap-3">
         <label className="flex flex-col gap-1 text-xs text-muted">
           {t('name')}

@@ -31,7 +31,8 @@ export function QuickAddSheet({ initialKind, initialAnt = false, onClose }: { in
   const save = useFinanceMutation((repo, tx: Parameters<typeof repo.addTransaction>[0]) => repo.addTransaction(tx))
 
   if (!data) return null
-  if (newFixed) return <FixedForm initial={null} subscription={newFixed === 'sub'} onClose={onClose} />
+  // Al cerrarlo sin guardar se vuelve a este menú (con lo que ya estaba escrito); al guardar se cierra todo.
+  if (newFixed) return <FixedForm initial={null} subscription={newFixed === 'sub'} onClose={onClose} onBack={() => setNewFixed(null)} />
   const { currency, locale } = data.profile
   const decimals = CURRENCIES[currency].decimals
   const amount = keypadToMoney(digits, decimals)
