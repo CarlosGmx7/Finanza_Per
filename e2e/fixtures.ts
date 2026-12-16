@@ -7,8 +7,8 @@ const KEY = 'finanza-demo'
 
 /**
  * Datos de demostración para el periodo actual (fechas relativas a hoy):
- * Disponible 180.000 (Comida 150.000 + Ocio 5.000 + Transporte 25.000), Ocio en "alerta",
- * Por asignar 650.000 y un pago fijo (Spotify) pendiente.
+ * En topes 180.000 (Comida 150.000 + Ocio 5.000 + Transporte 25.000), Ocio en "alerta",
+ * disponible para gastar (por-asignar) 650.000 y un pago fijo (Spotify) pendiente.
  */
 /** Tipos de hormiga demo (ids estables) para las pruebas del flujo hormiga. */
 export const DEMO_ANT_TYPES = [

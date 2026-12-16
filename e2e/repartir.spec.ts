@@ -44,7 +44,7 @@ test('repartir un ingreso extra: fijos, abono sugerido y categoría', async ({ p
   await dialog.getByRole('button', { name: 'Reducir plazo' }).click()
 
   // más de lo disponible: Confirmar deshabilitado
-  const comida = dialog.getByLabel('Asignar a Comida')
+  const comida = dialog.getByLabel('Tope de Comida')
   const confirm = dialog.getByRole('button', { name: 'Confirmar' })
   await comida.fill('900000')
   await expect(dialog.getByTestId('distribute-counter')).toHaveClass(/text-danger/)
@@ -71,7 +71,7 @@ test('un fallo parcial se reintenta sin duplicar el abono ni los apartados', asy
   await page.goto('/inicio')
   await registerExtraIncome(page)
   const dialog = page.getByRole('dialog', { name: 'Repartir' })
-  await dialog.getByLabel('Asignar a Comida').fill('200000')
+  await dialog.getByLabel('Tope de Comida').fill('200000')
   await expect(dialog.getByTestId('distribute-counter')).toHaveText(/\$\s?680\.000/)
 
   await page.evaluate(() => ((window as unknown as { __failNext: string }).__failNext = 'addAllocations'))
@@ -184,36 +184,59 @@ test('Repetir lo del mes pasado recorta a lo disponible', async ({ page }) => {
   // Por asignar 650.000 - Spotify 20.000 = 630.000 disponibles
   await expect(dialog.getByTestId('distribute-counter')).toHaveText(/\$\s?630\.000/)
   await dialog.getByRole('button', { name: 'Repetir lo del mes pasado' }).click()
-  await expect(dialog.getByLabel('Asignar a Comida')).toHaveValue('500000')
-  await expect(dialog.getByLabel('Asignar a Ocio')).toHaveValue('130000')
-  await expect(dialog.getByTestId('distribute-counter')).toHaveText(/Por asignar: \$\s?0$/)
+  await expect(dialog.getByLabel('Tope de Comida')).toHaveValue('500000')
+  await expect(dialog.getByLabel('Tope de Ocio')).toHaveValue('130000')
+  await expect(dialog.getByTestId('distribute-counter')).toHaveText(/Disponible: \$\s?0$/)
   await expect(dialog.getByRole('button', { name: 'Confirmar' })).toBeEnabled()
 })
 
-test('mover plata de Comida a Ocio', async ({ page }) => {
+test('editar el tope de Comida mueve la plata entre lo disponible y el tope', async ({ page }) => {
   await seedDemo(page)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/inicio')
-  await page.getByRole('button', { name: 'Mover plata de Comida' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Mover plata' })
-  await dialog.getByRole('combobox', { name: 'A', exact: true }).selectOption({ label: 'Ocio' })
-  const move = dialog.getByRole('button', { name: 'Mover', exact: true })
-  await dialog.getByLabel('Monto').fill('999999')
-  await expect(move).toBeDisabled()
-  await dialog.getByLabel('Monto').fill('50000')
-  await move.click()
+  // Comida: tope 200.000, gastado 50.000. Disponible 650.000, en topes 180.000.
+  await page.getByRole('button', { name: 'Editar tope de Comida' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Tope de Comida' })
+  const save = dialog.getByRole('button', { name: 'Guardar tope' })
+  await expect(dialog.getByLabel('Tope del mes')).toHaveValue('200000')
+  await expect(save).toBeDisabled()
+  await dialog.getByLabel('Tope del mes').fill('999999999')
+  await expect(dialog.getByRole('alert')).toContainText('No tienes tanta plata libre')
+  await expect(save).toBeDisabled()
+  await dialog.getByLabel('Tope del mes').fill('300000')
+  await expect(dialog.getByTestId('cap-free-after')).toContainText('$ 550.000')
+  await save.click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page.getByTestId('cat-Comida')).toContainText('$ 150.000')
-  await expect(page.getByTestId('cat-Ocio')).toContainText('$ 150.000')
-  await expect(page.getByTestId('por-asignar')).toHaveText(/\$\s?650\.000/)
+  await expect(page.getByTestId('por-asignar')).toHaveText(/\$\s?550\.000/)
+  await expect(page.getByTestId('en-topes')).toHaveText(/\$\s?280\.000/)
+
+  // Bajarlo por debajo de lo gastado: vuelve la diferencia y el exceso (30.000) sale de lo disponible.
+  await page.getByRole('button', { name: 'Editar tope de Comida' }).click()
+  await dialog.getByLabel('Tope del mes').fill('20000')
+  await expect(dialog.getByTestId('cap-free-after')).toContainText('$ 800.000')
+  await save.click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByTestId('por-asignar')).toHaveText(/\$\s?800\.000/)
+  await expect(page.getByTestId('cat-Comida').getByRole('progressbar')).toHaveAttribute('data-status', 'excedido')
+})
+
+test('un gasto sin tope sale de lo disponible', async ({ page }) => {
+  await seedDemo(page)
+  await page.goto('/inicio')
+  await page.getByRole('button', { name: 'Editar tope de Comida' }).click()
+  await page.getByRole('dialog', { name: 'Tope de Comida' }).getByLabel('Tope del mes').fill('0')
+  await page.getByRole('button', { name: 'Guardar tope' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  // 650.000 + 200.000 del tope - 50.000 ya gastados en Comida sin tope
+  await expect(page.getByTestId('por-asignar')).toHaveText(/\$\s?800\.000/)
 })
 
 test('el panel atrapa el foco con Tab y bloquea el scroll del fondo', async ({ page }) => {
   await seedDemo(page)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/inicio')
-  await page.getByRole('button', { name: 'Mover plata de Comida' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Mover plata' })
+  await page.getByRole('button', { name: 'Editar tope de Comida' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Tope de Comida' })
   await expect(page.locator('body')).toHaveCSS('overflow', 'hidden')
   for (let i = 0; i < 12; i++) {
     await page.keyboard.press('Tab')

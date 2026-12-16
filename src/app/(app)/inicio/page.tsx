@@ -15,7 +15,7 @@ import { MoneyText } from '@/ui/components/MoneyText'
 import { CategoryChip } from '@/ui/components/CategoryChip'
 import { MonthSelector } from '@/ui/components/MonthSelector'
 import { useDistribute } from '../distribute-context'
-import { MoveMoneySheet } from './move-money-sheet'
+import { CapSheet } from './cap-sheet'
 import { PayFixedSheet } from './pay-fixed-sheet'
 
 function dayLabel(date: ISODate, lang: string): string {
@@ -29,7 +29,7 @@ export default function InicioPage() {
   const distribute = useDistribute()
   const { data } = useFinanceData()
   const [offset, setOffset] = useState(0)
-  const [moving, setMoving] = useState<string | null>(null)
+  const [editingCap, setEditingCap] = useState<string | null>(null)
   const [paying, setPaying] = useState<string | null>(null)
   const monthStartDay = data?.profile.monthStartDay ?? 1
   const viewDate = offset === 0 ? undefined : shiftPeriod(getPeriod(localToday(), monthStartDay), monthStartDay, offset).start
@@ -69,14 +69,14 @@ export default function InicioPage() {
           <div className="min-w-0">
             <p className="text-sm text-muted">{t('available')}</p>
             <p className="text-4xl font-semibold">
-              <MoneyText amount={budget.disponible} negativeRed data-testid="disponible" />
+              <MoneyText amount={budget.porAsignar} negativeRed data-testid="por-asignar" />
             </p>
           </div>
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-accent/10 p-3">
           <p className="text-sm">
-            <span className="text-text">{t('toAllocate')}</span>{' '}
-            <MoneyText amount={budget.porAsignar} negativeRed className="font-semibold" data-testid="por-asignar" />
+            <span className="text-text">{t('inCaps')}</span>{' '}
+            <MoneyText amount={budget.enTopes} className="font-semibold" data-testid="en-topes" />
           </p>
           {canDistribute && !isEmpty && distributeButton}
         </div>
@@ -91,7 +91,7 @@ export default function InicioPage() {
       ) : null}
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        {!isEmpty && (
+        {budget.categories.length > 0 && (
           <section aria-labelledby="cats-title">
             <h2 id="cats-title" className="mb-2 px-1 text-sm font-semibold text-muted">{t('categories')}</h2>
             <Card className="flex flex-col gap-4">
@@ -107,17 +107,19 @@ export default function InicioPage() {
                       <div className="flex items-center justify-between gap-2">
                         <span className="truncate text-sm font-medium">{c.name}</span>
                         {offset === 0 && (
-                          <button type="button" aria-label={t('moveFrom', { name: c.name })} onClick={() => setMoving(c.id)} className="-my-1 flex min-h-11 shrink-0 items-center rounded-lg px-2 text-sm font-medium text-accent-text">
+                          <button type="button" aria-label={t('editCap', { name: c.name })} onClick={() => setEditingCap(c.id)} className="-my-1 flex min-h-11 shrink-0 items-center rounded-lg px-2 text-sm font-medium text-accent-text">
                             {t('move')}
                           </button>
                         )}
                       </div>
                       <ProgressBar value={ratio} status={l.status} label={c.name} color={c.color} darkColor={dark} />
                       <p className="num mt-1 text-xs text-muted">
-                        {t.rich('spentOf', {
-                          spent: () => <MoneyText amount={l.spent} />,
-                          assigned: () => <MoneyText amount={l.assigned} />,
-                        })}
+                        {l.assigned === 0 && l.spent === 0
+                          ? t('noCap')
+                          : t.rich('spentOf', {
+                              spent: () => <MoneyText amount={l.spent} />,
+                              assigned: () => <MoneyText amount={l.assigned} />,
+                            })}
                       </p>
                     </div>
                   </div>
@@ -154,7 +156,7 @@ export default function InicioPage() {
       </div>
       </PageHeader>
       {paying && fixedById.get(paying) && <PayFixedSheet fixed={fixedById.get(paying)!} periodStart={budget.period.start} onClose={() => setPaying(null)} />}
-      {moving && <MoveMoneySheet fromCategoryId={moving} onClose={() => setMoving(null)} />}
+      {editingCap && <CapSheet categoryId={editingCap} onClose={() => setEditingCap(null)} />}
     </main>
   )
 }

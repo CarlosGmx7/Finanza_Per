@@ -108,9 +108,9 @@ test('colchón: pasar a Por asignar', async ({ page }) => {
   await page.goto('/inicio')
   await expect(page.getByTestId('por-asignar')).toHaveText(/\$\s?550\.000/)
   await page.goto('/ajustes')
-  await page.getByRole('button', { name: 'Pasar a Por asignar' }).click()
+  await page.getByRole('button', { name: 'Pasar a disponible' }).click()
   await expect(page.getByTestId('cushion-balance')).toHaveText(/\$\s?0$/)
-  await expect(page.getByRole('button', { name: 'Pasar a Por asignar' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Pasar a disponible' })).toBeDisabled()
   await page.goto('/inicio')
   await expect(page.getByTestId('por-asignar')).toHaveText(/\$\s?650\.000/)
 })
@@ -148,7 +148,7 @@ test('cambiar el día de inicio de mes conserva lo repartido del mes actual', as
   // la reserva de Spotify sigue en el mes actual: Repartir no pide apartarla otra vez
   await page.getByRole('button', { name: 'Repartir ingreso' }).click()
   const dialog = page.getByRole('dialog', { name: 'Repartir' })
-  await expect(dialog.getByLabel('Asignar a Comida')).toBeVisible()
+  await expect(dialog.getByLabel('Tope de Comida')).toBeVisible()
   await expect(dialog.getByLabel('Apartar para Spotify')).toHaveCount(0)
 })
 

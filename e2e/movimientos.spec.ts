@@ -40,7 +40,7 @@ test('editar el monto de un gasto actualiza Inicio', async ({ page }) => {
   await expect(page.getByTestId('tx-gasto')).toContainText('70.000')
   await page.getByTestId('side-menu').or(page.getByTestId('bottom-bar')).getByRole('link', { name: 'Inicio' }).first().click()
   // Disponible: 180.000 - 20.000 más gastados en Comida
-  await expect(page.getByTestId('disponible')).toHaveText(/\$\s?160\.000/)
+  await expect(page.getByTestId('en-topes')).toHaveText(/\$\s?160\.000/)
 })
 
 test('eliminar pide confirmación', async ({ page }) => {

@@ -113,7 +113,8 @@ describe('computeBudget', () => {
     expect(b.categories.map((c) => c.categoryId)).toEqual(['comida', 'ocio'])
     expect(b.libreRatio).toBe(0)
     const c = mk({ tx: [...base, gasto(100000)], al: [alloc('categoria', 'comida', 400000)] })
-    expect(c.libreRatio).toBeCloseTo(0.75)
+    // libre 600.000 frente a 300.000 que quedan en el tope de Comida
+    expect(c.libreRatio).toBeCloseTo(600000 / 900000)
   })
 
   it('un ingreso con fecha futura no cuenta en Por asignar hasta su fecha', () => {
@@ -138,5 +139,53 @@ describe('computeBudget', () => {
     const cur = computeBudget({ transactions: [], allocations: [], categories: [], fixedPayments: [spotify, gym], today: '2026-12-10', monthStartDay: 1 })
     expect(cur.fixed).toHaveLength(2)
   })
-})
 
+  describe('topes por categoría', () => {
+    const salud: Category = { id: 'salud', name: 'Salud', icon: 'x', color: '#000', sortOrder: 3, archived: false }
+    const run = (tx: Transaction[], al: Allocation[]) =>
+      computeBudget({ transactions: [ingreso(955000), ...tx], allocations: al, categories: [comida, ocio, salud], fixedPayments: [], today: '2026-12-10', monthStartDay: 1 })
+    const tope = [alloc('categoria', 'salud', 500000)]
+
+    it('fijar un tope de 500.000 con 955.000 deja 455.000 libres y 500.000 en topes', () => {
+      const b = run([], tope)
+      expect(b.porAsignar).toBe(455000)
+      expect(b.enTopes).toBe(500000)
+    })
+
+    it('gastar dentro del tope no cambia lo libre, solo lo que queda en el tope', () => {
+      const b = run([gasto(100000, '2026-12-05', 'salud')], tope)
+      expect(b.porAsignar).toBe(455000)
+      expect(b.enTopes).toBe(400000)
+    })
+
+    it('gastar en una categoría sin tope sale de lo libre', () => {
+      expect(run([gasto(50000, '2026-12-05', 'comida')], tope).porAsignar).toBe(405000)
+    })
+
+    it('pasarse del tope descuenta el exceso de lo libre y el tope queda en 0', () => {
+      const b = run([gasto(550000, '2026-12-05', 'salud')], tope)
+      expect(b.porAsignar).toBe(405000)
+      expect(b.enTopes).toBe(0)
+      expect(b.categories.find((c) => c.categoryId === 'salud')!.status).toBe('excedido')
+    })
+
+    it('bajar el tope devuelve la diferencia a lo libre', () => {
+      const b = run([gasto(100000, '2026-12-05', 'salud')], [...tope, alloc('categoria', 'salud', -300000)])
+      expect(b.porAsignar).toBe(755000)
+      expect(b.enTopes).toBe(100000)
+    })
+
+    it('el mes siguiente el tope vuelve a 0 y lo gastado ya no se cuenta dos veces', () => {
+      const b = computeBudget({
+        transactions: [ingreso(955000), gasto(100000, '2026-12-05', 'salud')],
+        allocations: tope,
+        categories: [salud],
+        fixedPayments: [],
+        today: '2027-01-10',
+        monthStartDay: 1,
+      })
+      expect(b.porAsignar).toBe(855000)
+      expect(b.enTopes).toBe(0)
+    })
+  })
+})
