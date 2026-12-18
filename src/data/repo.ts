@@ -1,6 +1,7 @@
 import type { Allocation, AntType, Category, Debt, DebtAdjustment, FixedPayment, Id, IncomeType, ISODate, Profile, Transaction } from '@/domain/types'
 import { LocalRepo } from './local-repo'
 import { SupabaseRepo } from './supabase-repo'
+import { OfflineRepo } from './offline'
 
 export interface FinanceData {
   profile: Profile
@@ -59,9 +60,20 @@ export function getRepo(): FinanceRepo {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
     if (process.env.NEXT_PUBLIC_DEMO === '1') singleton = new LocalRepo()
-    else if (url && key) singleton = new SupabaseRepo(url, key)
+    // Con Supabase, la capa sin conexión guarda copia y cola en el dispositivo.
+    else if (url && key) singleton = new OfflineRepo(new SupabaseRepo(url, key), window.localStorage)
     else if (process.env.NODE_ENV !== 'production') singleton = new LocalRepo()
     else throw new Error(REPO_CONFIG_ERROR)
   }
   return singleton
+}
+
+/** La capa sin conexión, si está activa (con Supabase); `null` en demo o desarrollo local. */
+export function getOfflineRepo(): OfflineRepo | null {
+  try {
+    const r = getRepo()
+    return r instanceof OfflineRepo ? r : null
+  } catch {
+    return null
+  }
 }

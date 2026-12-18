@@ -178,6 +178,15 @@ export class SupabaseRepo implements FinanceRepo {
   addTransaction(t: New<Transaction>) {
     return this.save('transactions', txTo(t), txFrom)
   }
+  /** Alta con id propio (modo sin conexión): repetirla no duplica. */
+  async putTransaction(t: Transaction) {
+    const row = clean({ ...txTo(t), created_at: t.createdAt })
+    await this.ok(this.db.from('transactions').upsert(row, { onConflict: 'id', ignoreDuplicates: true }))
+  }
+  /** Altas de topes/apartados con id propio (modo sin conexión): repetirlas no duplica. */
+  async putAllocations(a: Allocation[]) {
+    if (a.length) await this.ok(this.db.from('allocations').upsert(a.map((x) => ({ id: x.id, ...allocTo(x) })), { onConflict: 'id', ignoreDuplicates: true }))
+  }
   async updateTransaction(t: Transaction) {
     const { id, ...row } = txTo(t)
     await this.ok(

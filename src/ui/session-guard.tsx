@@ -5,24 +5,31 @@ import { useTranslations } from 'next-intl'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import { isOffline } from '@/lib/native'
+import { getOfflineRepo } from '@/data/repo'
 
-type Handlers = { replace: (href: string) => void; ready: () => void; offline?: () => void }
+type Handlers = { replace: (href: string) => void; ready: () => void; offline?: () => void; hasOfflineCopy?: () => boolean }
 
 /**
  * Revisa la sesión en el navegador: sin sesión manda a /login/; con sesión llama `ready`.
  * Además, si la sesión se cierra (en otra pestaña o al vencer), manda a /login/. Devuelve la limpieza.
  */
-export function watchSession(supabase: SupabaseClient, { replace, ready, offline }: Handlers): () => void {
+export function watchSession(supabase: SupabaseClient, { replace, ready, offline, hasOfflineCopy }: Handlers): () => void {
   let active = true
   // Sin internet no se puede renovar ni revisar la sesión: mandar a /login/ sería un callejón sin salida.
+  // Si este dispositivo ya tiene tus datos guardados (modo sin conexión), se entra con ellos.
   const noSession = () => {
-    if (offline && isOffline()) offline()
+    if (isOffline() && hasOfflineCopy?.()) ready()
+    else if (offline && isOffline()) offline()
     else replace('/login/')
   }
   const {
     data: { subscription },
   } = supabase.auth.onAuthStateChange((event) => {
-    if (active && event === 'SIGNED_OUT') replace('/login/')
+    if (active && event === 'SIGNED_OUT') {
+      // La copia y la cola eran de esa sesión: no deben subirse con otra cuenta.
+      getOfflineRepo()?.clear()
+      replace('/login/')
+    }
   })
   supabase.auth
     .getSession()
@@ -59,6 +66,7 @@ export function SessionGuard({ children }: { children: ReactNode }) {
       replace: (href) => router.replace(href),
       ready: () => setOk(true),
       offline: () => setOffline(true),
+      hasOfflineCopy: () => !!getOfflineRepo()?.hasCache(),
     })
   }, [supabase, router, attempt])
 

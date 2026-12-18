@@ -1,5 +1,6 @@
 'use client'
 import { useRef, useState } from 'react'
+import { getOfflineRepo } from '@/data/repo'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useQueryClient } from '@tanstack/react-query'
@@ -104,6 +105,10 @@ export function AccountSection() {
   const [exportFailed, setExportFailed] = useState(false)
 
   const signOut = async () => {
+    // Antes de salir se intenta subir lo pendiente; luego se borra la copia sin conexión de este dispositivo.
+    const offline = getOfflineRepo()
+    await offline?.flush().catch(() => {})
+    offline?.clear()
     await createClient()?.auth.signOut()
     qc.clear()
     router.replace('/login/')

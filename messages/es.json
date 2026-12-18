@@ -457,5 +457,12 @@
     "fixed": "Es un gasto fijo",
     "fixedHelp": "Lo tienes que pagar este mes: Inicio te muestra cuánto te queda después de pagarlo.",
     "fixedNoAmount": "Pon arriba cuánto tienes que pagar este mes."
+  },
+  "offline": {
+    "offline": "Sin conexión. Puedes registrar movimientos y cambiar topes: se suben solos cuando vuelva el internet.",
+    "offlinePending": "Sin conexión · {count, plural, one {# cambio guardado} other {# cambios guardados}} en el celular. Se suben al volver el internet.",
+    "syncing": "Subiendo {count, plural, one {# cambio} other {# cambios}}…",
+    "failed": "{count, plural, one {# cambio no se pudo subir} other {# cambios no se pudieron subir}}. Revisa tus movimientos.",
+    "ok": "Entendido"
   }
 }
