@@ -3,9 +3,9 @@ import * as lucideReact from 'lucide-react'
 import { ICONS, ICON_GROUPS, searchIcons } from '@/ui/icons/catalog'
 
 describe('ICONS', () => {
-  it('tiene entre 140 y 170 íconos', () => {
-    expect(ICONS.length).toBeGreaterThanOrEqual(140)
-    expect(ICONS.length).toBeLessThanOrEqual(170)
+  it('tiene entre 260 y 320 íconos', () => {
+    expect(ICONS.length).toBeGreaterThanOrEqual(260)
+    expect(ICONS.length).toBeLessThanOrEqual(320)
   })
   it('nombres únicos y existentes en lucide-react', () => {
     expect(new Set(ICONS.map((i) => i.name)).size).toBe(ICONS.length)

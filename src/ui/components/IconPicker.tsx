@@ -43,7 +43,7 @@ export function IconPicker({ value, onChange }: { value: string; onChange: (name
       {icons.length === 0 ? (
         <p className="text-sm text-muted">{t('none')}</p>
       ) : (
-        <div className="grid max-h-48 grid-cols-5 gap-1 overflow-y-auto">
+        <div className="grid max-h-64 grid-cols-5 gap-1 overflow-y-auto">
           {icons.map((i) => {
             const Icon = ICON_REGISTRY[i.name]
             const selected = value === i.name
