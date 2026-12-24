@@ -6,6 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import { isOffline } from '@/lib/native'
 import { getOfflineRepo } from '@/data/repo'
+import { isNetworkError } from '@/data/offline'
 
 type Handlers = { replace: (href: string) => void; ready: () => void; offline?: () => void; hasOfflineCopy?: () => boolean }
 
@@ -17,9 +18,11 @@ export function watchSession(supabase: SupabaseClient, { replace, ready, offline
   let active = true
   // Sin internet no se puede renovar ni revisar la sesión: mandar a /login/ sería un callejón sin salida.
   // Si este dispositivo ya tiene tus datos guardados (modo sin conexión), se entra con ellos.
-  const noSession = () => {
-    if (isOffline() && hasOfflineCopy?.()) ready()
-    else if (offline && isOffline()) offline()
+  // El aviso del dispositivo no basta (hay redes sin salida a internet): también cuenta que la petición no haya llegado.
+  const noSession = (error?: unknown) => {
+    const sinRed = isOffline() || (!!error && isNetworkError(error))
+    if (sinRed && hasOfflineCopy?.()) ready()
+    else if (offline && sinRed) offline()
     else replace('/login/')
   }
   const {
@@ -31,16 +34,18 @@ export function watchSession(supabase: SupabaseClient, { replace, ready, offline
       replace('/login/')
     }
   })
+  // Sin internet y con copia guardada se entra de una: renovar la sesión tarda unos 25 s en darse por vencido.
+  if (isOffline() && hasOfflineCopy?.()) ready()
   supabase.auth
     .getSession()
-    .then(({ data }) => {
+    .then(({ data, error }) => {
       if (!active) return
       if (data.session) ready()
-      else noSession()
+      else noSession(error)
     })
-    .catch(() => {
+    .catch((error: unknown) => {
       // Sin poder leer la sesión se manda a iniciar sesión (o se avisa "Sin conexión") en vez de dejar la pantalla en blanco.
-      if (active) noSession()
+      if (active) noSession(error)
     })
   return () => {
     active = false

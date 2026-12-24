@@ -184,6 +184,9 @@ export class OfflineRepo implements FinanceRepo {
   // --- FinanceRepo ---
   async loadAll(): Promise<FinanceData> {
     await this.flush()
+    // Sin internet se abre de una con la copia, sin esperar a que fallen las peticiones.
+    const saved = this.read<FinanceData | null>(CACHE, null)
+    if (saved && isOffline()) return applyOps(saved, this.queue())
     try {
       const data = await this.inner.loadAll()
       this.write(CACHE, data)

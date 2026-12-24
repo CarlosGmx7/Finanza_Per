@@ -102,6 +102,18 @@ describe('watchSession sin internet', () => {
     expect(replace).not.toHaveBeenCalled()
   })
 
+  it('con copia guardada entra aunque el dispositivo diga que hay internet y la red falle', async () => {
+    const { watchSession } = await import('@/ui/session-guard')
+    vi.stubGlobal('navigator', { onLine: true })
+    const sb = fakeSupabase(null)
+    sb.auth.getSession.mockResolvedValueOnce({ data: { session: null }, error: new TypeError('Failed to fetch') } as never)
+    const ready = vi.fn()
+    watchSession(sb as never, { replace, ready, offline: vi.fn(), hasOfflineCopy: () => true })
+    await flush()
+    expect(ready).toHaveBeenCalled()
+    expect(replace).not.toHaveBeenCalled()
+  })
+
   it('si getSession falla con conexión sigue mandando a /login/', async () => {
     const { watchSession } = await import('@/ui/session-guard')
     vi.stubGlobal('navigator', { onLine: true })
