@@ -7,21 +7,25 @@ const dist = (a: string, b: string) => {
   return Math.sqrt(x.reduce((s, v, i) => s + (v - y[i]) ** 2, 0))
 }
 
+// Los demás (negro, blanco, pastel…) se distinguen del fondo por el borde.
+const BASE = CATEGORY_COLORS.slice(0, 12)
+
 describe('CATEGORY_COLORS', () => {
-  it('tiene 12 colores con ids únicos', () => {
-    expect(CATEGORY_COLORS).toHaveLength(12)
-    expect(new Set(CATEGORY_COLORS.map((c) => c.id)).size).toBe(12)
+  it('tiene 30 colores con ids y valores claros únicos', () => {
+    expect(CATEGORY_COLORS).toHaveLength(30)
+    expect(new Set(CATEGORY_COLORS.map((c) => c.id)).size).toBe(30)
+    expect(new Set(CATEGORY_COLORS.map((c) => c.light)).size).toBe(30)
   })
-  it('light contrasta >= 3 con blanco', () => {
-    for (const c of CATEGORY_COLORS) expect(contrastRatio(c.light, '#FFFFFF'), c.id).toBeGreaterThanOrEqual(3)
+  it('light de los 12 base contrasta >= 3 con blanco', () => {
+    for (const c of BASE) expect(contrastRatio(c.light, '#FFFFFF'), c.id).toBeGreaterThanOrEqual(3)
   })
-  it('dark contrasta >= 3 con la tarjeta oscura', () => {
-    for (const c of CATEGORY_COLORS) expect(contrastRatio(c.dark, '#121418'), c.id).toBeGreaterThanOrEqual(3)
+  it('dark de los 12 base contrasta >= 3 con la tarjeta oscura', () => {
+    for (const c of BASE) expect(contrastRatio(c.dark, '#121418'), c.id).toBeGreaterThanOrEqual(3)
   })
   it('ningún par es casi igual', () => {
     for (const key of ['light', 'dark'] as const)
-      for (let i = 0; i < 12; i++)
-        for (let j = i + 1; j < 12; j++)
+      for (let i = 0; i < CATEGORY_COLORS.length; i++)
+        for (let j = i + 1; j < CATEGORY_COLORS.length; j++)
           expect(dist(CATEGORY_COLORS[i][key], CATEGORY_COLORS[j][key]), `${key} ${i}-${j}`).toBeGreaterThan(40)
   })
   it('contrastRatio blanco/negro es 21', () => {

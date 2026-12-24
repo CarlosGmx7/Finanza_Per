@@ -90,7 +90,12 @@ body {
 [data-num] {
   font-variant-numeric: tabular-nums;
 }
-
+/* Borde suave para que negro, blanco y los colores pastel se vean en los dos temas. */
+.cat-chip,
+.cat-dot,
+.bar[data-cat] .bar-fill {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 35%, transparent);
+}
 .cat-chip {
   color: var(--cat-on-l);
   background: var(--cat-l);
@@ -116,6 +121,7 @@ body {
 }
 .bar[data-cat] {
   --bar-fill: var(--bar-l);
+  background: color-mix(in srgb, color-mix(in srgb, var(--bar-fill) 70%, var(--muted)) var(--bar-track), transparent);
 }
 :root[data-theme='dark'] .bar {
   --bar-track: 22%;

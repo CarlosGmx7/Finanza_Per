@@ -19,7 +19,7 @@ export function ColorPicker({ value, onChange, colors = CATEGORY_COLORS, label }
             aria-pressed={selected}
             onClick={() => onChange(c.light)}
             style={{ backgroundColor: c.light, color: onColor(c.light) }}
-            className={`flex size-11 items-center justify-center rounded-full ${selected ? 'ring-2 ring-text ring-offset-2 ring-offset-card' : ''}`}
+            className={`flex size-11 items-center justify-center rounded-full border border-text/30 ${selected ? 'ring-2 ring-text ring-offset-2 ring-offset-card' : ''}`}
           >
             {selected && <Check size={18} aria-hidden="true" />}
           </button>
