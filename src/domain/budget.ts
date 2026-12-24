@@ -76,6 +76,11 @@ export function computeBudget(input: BudgetInput): BudgetSnapshot {
       apartadoFijos += r
     }
   }
+  // En los topes cuentan los gastos y los pagos fijos, cada uno en su categoría (igual que en Resumen).
+  const categoryOfFixed = new Map(fixedPayments.map((f) => [f.id, f.categoryId]))
+  const categoryOf = (t: Transaction) =>
+    t.kind === 'gasto' ? t.categoryId : t.kind === 'pago_fijo' ? categoryOfFixed.get(t.fixedPaymentId) : undefined
+
   // Comprometido del mes actual: lo que falta de los topes de categorías fijas y de los pagos fijos sin apartar.
   const capNow = new Map<string, number>()
   const spentNow = new Map<string, number>()
@@ -83,15 +88,24 @@ export function computeBudget(input: BudgetInput): BudgetSnapshot {
     if (a.bucket === 'categoria' && a.bucketId && a.periodStart === P.start) add(capNow, a.bucketId, a.amount)
   }
   for (const t of transactions) {
-    if (t.kind === 'gasto' && inPeriod(t.date, P)) add(spentNow, t.categoryId, t.amount)
+    const cat = categoryOf(t)
+    if (cat && inPeriod(t.date, P)) add(spentNow, cat, t.amount)
   }
-  let comprometido = 0
-  for (const c of categories) {
-    if (c.fixed && !c.archived) comprometido += Math.max((capNow.get(c.id) ?? 0) - (spentNow.get(c.id) ?? 0), 0)
-  }
+  // Un pago fijo pendiente dentro de una categoría fija ya está en su tope: se cuenta una sola vez.
+  const pendingByCat = new Map<string, number>()
+  const reservedByCat = new Map<string, number>()
   for (const f of fixedPayments) {
     const k = pairKey(f.id, P.start)
-    if (f.active && !paidByPair.has(k)) comprometido += Math.max(f.amount - (reservedByPair.get(k) ?? 0), 0)
+    if (!f.active || paidByPair.has(k)) continue
+    const reserved = reservedByPair.get(k) ?? 0
+    add(pendingByCat, f.categoryId, Math.max(f.amount - reserved, 0))
+    add(reservedByCat, f.categoryId, reserved)
+  }
+  const fixedCats = new Set(categories.filter((c) => c.fixed && !c.archived).map((c) => c.id))
+  let comprometido = 0
+  for (const id of new Set([...fixedCats, ...pendingByCat.keys()])) {
+    const capLeft = fixedCats.has(id) ? (capNow.get(id) ?? 0) - (spentNow.get(id) ?? 0) - (reservedByCat.get(id) ?? 0) : 0
+    comprometido += Math.max(capLeft, pendingByCat.get(id) ?? 0, 0)
   }
   const trasFijos = porAsignar - comprometido
   const colchon = allocations.filter((a) => a.bucket === 'colchon').reduce((s, a) => s + a.amount, 0)
@@ -103,7 +117,8 @@ export function computeBudget(input: BudgetInput): BudgetSnapshot {
     if (a.bucket === 'categoria' && a.bucketId && a.periodStart === V.start) add(assignedByCat, a.bucketId, a.amount)
   }
   for (const t of transactions) {
-    if (t.kind === 'gasto' && inPeriod(t.date, V)) add(spentByCat, t.categoryId, t.amount)
+    const cat = categoryOf(t)
+    if (cat && inPeriod(t.date, V)) add(spentByCat, cat, t.amount)
   }
   const categoryLines: CategoryLine[] = [...categories]
     .sort((a, b) => a.sortOrder - b.sortOrder)

@@ -231,3 +231,19 @@ describe('computeBudget', () => {
     })
   })
 })
+
+describe('pagos fijos en su categoría', () => {
+  it('pagar antes de la fecha suma en la categoría ligada y descuenta una sola vez', () => {
+    const b = mk({ tx: [...base, pagoFijo(16900)], al: [alloc('categoria', 'ocio', 50000)] })
+    expect(b.categories.find((c) => c.categoryId === 'ocio')!.spent).toBe(16900)
+    expect(b.gastadoPeriodo).toBe(16900)
+    expect(b.porAsignar).toBe(1000000 - 16900)
+  })
+
+  it('en una categoría fija el pago pendiente no se compromete dos veces', () => {
+    const run = (tx: Transaction[]) =>
+      computeBudget({ transactions: tx, allocations: [alloc('categoria', 'ocio', 50000)], categories: [{ ...ocio, fixed: true }], fixedPayments: [spotify], today: '2026-12-10', monthStartDay: 1 })
+    expect(run(base).comprometido).toBe(50000)
+    expect(run([...base, pagoFijo(16900)]).comprometido).toBe(50000 - 16900)
+  })
+})
